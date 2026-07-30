@@ -2,7 +2,7 @@
 
 A declarative [niri](https://github.com/YaLTeR/niri) compositor config, as a single
 home-manager module. It generates `~/.config/niri/config.kdl` — input, layout, workspaces,
-keybinds, idle/lock timing, startup — from structured Nix options instead of hand-edited KDL,
+keybinds, startup — from structured Nix options instead of hand-edited KDL,
 and installs nothing.
 
 ## The split
@@ -12,10 +12,10 @@ and installs nothing.
 roles — file manager, polkit agent, notification daemon, bar — a session wants filled, published
 as `nixdesktop.want`) and the **session** layer (turning niri startup components into systemd
 user services). This repo owns only the **niri compositor's own config file**: input devices,
-layout, workspaces, keybinds, and the idle/lock timing niri itself needs to know about.
+layout, workspaces, keybinds, and startup.
 
 Nothing here installs a package or names an absolute binary path. `niri` itself, and everything
-this module's options point at by name (`terminal`, `launcher`, `lockCommand`, `osd`), is
+this module's options point at by name (`terminal`, `launcher`, `osd`), is
 supplied by whatever actually puts binaries on the box — a platform backend such as
 [nixarch][nixarch] for Arch/CachyOS, or plain NixOS `environment.systemPackages` — never by this
 module. Config generation and package resolution are different jobs on purpose: package names
@@ -43,22 +43,18 @@ default, and description is otherwise identical to nixdesktop's copy.
 
 | Module | Class | Owns |
 |---|---|---|
-| `homeManagerModules.niri` (= `.default`) | home-manager | `~/.config/niri/config.kdl` — input, layout, workspaces, binds, idle/lock assembly, startup |
+| `homeManagerModules.niri` (= `.default`) | home-manager | `~/.config/niri/config.kdl` — input, layout, workspaces, binds, startup |
 
-## The cross-repo contract: `idle.command`
+## The cross-repo contracts
 
-The one real API surface this split creates: `nixniri.niri.idle.command` is a **read-only**,
-computed option — the fully assembled `swayidle` invocation (timeouts, from
-`idle.lockAfterSeconds`/`idle.suspendAfterSeconds`, plus `lockCommand`, already combined into one
-shell command). niri itself has no way to restart a `spawn-at-startup` line when a running
-session's config changes, so this module no longer spawns the idle daemon itself — it only
-assembles the command string an idle daemon needs, once, in one place.
+This module reads two options from [nixdesktop][nixdesktop], both **defensively** — a host running
+niri with no nixdesktop module in scope sees the fallback, never an evaluation error. Neither
+requires a flake input on nixdesktop, and nothing needs hand-wiring:
 
-nixdesktop's `home/session.nix` runs that daemon as a systemd user service, via its own
-`idleAndLock.command` option, which wants exactly that kind of finished command. **Neither repo
-wires the two together implicitly anymore** — that used to be true when both lived in one file;
-now that the split is a package boundary, not just a file boundary, the CONSUMER connects them
-explicitly at their own top-level config, same as any other cross-flake option reference:
+| Read | Used for | Absent → |
+|---|---|---|
+| `nixdesktop.startup` | translated into `spawn-sh-at-startup` lines | empty list, nothing rendered |
+| `nixdesktop.session.idleAndLock.lockCommand` | the Super+Alt+L lock bind | falls back to `swaylock` |
 
 ```nix
 {
@@ -70,25 +66,56 @@ explicitly at their own top-level config, same as any other cross-flake option r
   nixniri.niri = {
     enable = true;
     terminal = "kitty";
-    idle.lockAfterSeconds = 300;
-    idle.suspendAfterSeconds = 600;
-    lockCommand = "swaylock";
   };
 
   nixdesktop.session = {
     enable = true;
     idleAndLock = {
       enable = true;
-      # The wiring: nixniri assembles the command, nixdesktop's session layer runs it.
-      command = config.nixniri.niri.idle.command;
+      lockAfterSeconds = 300;
+      suspendAfterSeconds = 600;
+      lockCommand = "swaylock";
     };
   };
 }
 ```
 
-A consumer who only wants niri's own config file — no bar, no notification daemon, no systemd
-session layer — imports `nixniri.homeManagerModules.niri` alone and ignores `idle.command`
-entirely; niri's own `lockCommand`-bound keybind still works without an idle daemon running.
+### Idle and lock moved out, and why
+
+This module used to own `idle.lockAfterSeconds`, `idle.suspendAfterSeconds` and `lockCommand`, and
+computed a read-only `idle.command` — the whole assembled `swayidle` invocation — which the consumer
+then had to wire into nixdesktop's `idleAndLock.command` by hand.
+
+All of it now lives in nixdesktop. The original reasoning was that keeping the assembly in one place
+beat duplicating it in nixdesktop, which was the right instinct about duplication and the wrong
+choice of owner:
+
+- **`swayidle` is not compositor-specific.** The invocation is byte-identical under niri, scroll, or
+  any other wlroots compositor. Nothing in it needs to know which one is running.
+- **Idle timeouts are policy.** "Lock after 30 minutes, never suspend" describes the *host*, not
+  niri's config syntax — and policy is nixdesktop's entire remit.
+- So owning the assembly per-compositor did not avoid duplication, it **guaranteed** it: one copy per
+  compositor repo, free to drift. Owning it once in nixdesktop is what actually makes it one place.
+
+> **This used to be your job, and it was a trap.** Earlier versions asked you to write the mapping
+> yourself, on the stated grounds that a compositor module *cannot* read an option from a repo it
+> does not depend on. That premise was simply wrong — a defensive read needs no dependency. The cost
+> of believing it was a silent failure mode: forget the line and the component is fully configured,
+> its files written, and it never launches, with no error possible, because a populated list with no
+> reader is a valid configuration. `checks/startup-contract.nix` now asserts the splice in both
+> directions, since `nix flake check` does not evaluate `homeManagerModules` and so never covered
+> this at all.
+
+`nixniri.niri.extraStartup` remains yours, for raw KDL startup lines this module does not generate.
+
+What legitimately stays here is which **key** locks the screen, and what that key spawns. So this
+module keeps the bind and reads the locker's name from the table above.
+
+A consumer who only wants niri's config file — no bar, no notifier, no systemd session layer —
+imports `homeManagerModules.niri` alone. The lock bind still works via the `swaylock` fallback;
+there is simply no idle daemon running, which is the correct behaviour for that setup. To bind a
+different locker standalone, redefine the bind through `binds` rather than reintroducing an option
+that would be a second place to declare the same fact.
 
 ## Status
 
@@ -102,30 +129,3 @@ surface will move as niri itself does; there are no compatibility shims at this 
 ## License
 
 MIT
-
-## Wiring nixdesktop's shared startup list
-
-[nixdesktop](https://github.com/julian-corbet/nixdesktop-corbet-ch) is the compositor-neutral
-policy layer. Its shared components — a notification daemon, a widget shell — append the commands
-they need to a neutral `nixdesktop.startup` list rather than writing into any compositor's
-namespace. (They used to write straight into `nixdesktop.niri.extraStartup`, which is why this
-module was extracted in the first place: that made every shared component unusable for anyone not
-running niri.)
-
-**Nothing splices that list automatically.** A compositor module cannot read an option from a repo
-it does not depend on, so the consumer wires it — the same way it wires this module's read-only
-`idle.command` into nixdesktop's `session.idleAndLock.command`.
-
-niri's startup lines are raw KDL, not bare commands, so the list needs mapping:
-
-```nix
-nixniri.niri.extraStartup =
-  map (c: ''spawn-sh-at-startup "${c}"'') config.nixdesktop.startup;
-```
-
-Use `spawn-sh-at-startup` when the entry is a shell string (it may contain `&&`, variables, or a
-`sleep`); `spawn-at-startup` takes an argv and does not go through a shell.
-
-If you import a nixdesktop component that populates `nixdesktop.startup` and forget this, that
-component is configured and **silently never launches** — no error, because from niri's point of
-view nothing is wrong. If something you configured simply is not running, check this first.
