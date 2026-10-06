@@ -7,17 +7,17 @@
         ]
       },
       "locked": {
+        "allRefs": true,
         "lastModified": 1787980824,
         "narHash": "sha256-l5TxFMDbPGQV2B74PxEbJJWUJPZPD8fDJp2rbsLAqa4=",
-        "owner": "corbet-foss",
-        "repo": "ciri",
         "rev": "5b227c4bf49cb4e63e05b57f68316d1c5116fe7a",
-        "type": "github"
+        "type": "git",
+        "url": "https://git.corbet.ch/corbet-foss/ciri.git"
       },
       "original": {
-        "owner": "corbet-foss",
-        "repo": "ciri",
-        "type": "github"
+        "allRefs": true,
+        "type": "git",
+        "url": "https://git.corbet.ch/corbet-foss/ciri.git"
       }
     },
     "flake-compat": {
@@ -91,17 +91,17 @@
         "system-manager": "system-manager"
       },
       "locked": {
+        "allRefs": true,
         "lastModified": 1787183464,
         "narHash": "sha256-OjvEMULp/cJkdqxdutIz13yYhJGTxSrZeSBOUmVjZ9I=",
-        "owner": "corbet-nix",
-        "repo": "nixhost-corbet-ch",
         "rev": "56d42b666c392213aa6b2ca86a41d8b15022676b",
-        "type": "github"
+        "type": "git",
+        "url": "https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git"
       },
       "original": {
-        "owner": "corbet-nix",
-        "repo": "nixhost-corbet-ch",
-        "type": "github"
+        "allRefs": true,
+        "type": "git",
+        "url": "https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git"
       }
     },
     "nixpkgs": {
