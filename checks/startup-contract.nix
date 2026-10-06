@@ -16,7 +16,11 @@
 # nixscroll's own checks/startup-contract.nix uses for `scrollModule`) -- this file never reaches
 # for the raw `../home/ciri.nix` path itself, which would fail outright now that the module takes
 # `{ probeFact, collectProbes }:` as its outer argument.
-{ pkgs, lib ? pkgs.lib, ciriModule }:
+{
+  pkgs,
+  lib ? pkgs.lib,
+  ciriModule,
+}:
 let
   stubs = { lib, ... }: {
     options = {
@@ -24,11 +28,26 @@ let
         type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
         default = { };
       };
-      home.packages = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
-      home.file = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
-      systemd.user = lib.mkOption { type = lib.types.anything; default = { }; };
-      assertions = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
-      warnings = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
+      home.packages = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+      };
+      home.file = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+      };
+      systemd.user = lib.mkOption {
+        type = lib.types.anything;
+        default = { };
+      };
+      assertions = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+      };
+      warnings = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+      };
     };
   };
 
@@ -43,18 +62,37 @@ let
         default = [ ];
       };
       session.readinessBridge = {
-        enable = lib.mkOption { type = lib.types.bool; default = false; };
-        serviceName = lib.mkOption { type = lib.types.str; default = ""; };
-        socketEnvironment = lib.mkOption { type = lib.types.str; default = ""; };
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+        };
+        serviceName = lib.mkOption {
+          type = lib.types.str;
+          default = "";
+        };
+        socketEnvironment = lib.mkOption {
+          type = lib.types.str;
+          default = "";
+        };
       };
     };
-    config.nixdesktop.startup = [ "desktop-component --daemon" "some-agent --flag" ];
+    config.nixdesktop.startup = [
+      "desktop-component --daemon"
+      "some-agent --flag"
+    ];
   };
 
-  evaluate = extra: (lib.evalModules {
-    modules = [ stubs ciriModule { programs.ciri.enable = true; } ] ++ extra;
-    specialArgs = { inherit pkgs; };
-  }).config;
+  evaluate =
+    extra:
+    (lib.evalModules {
+      modules = [
+        stubs
+        ciriModule
+        { programs.ciri.enable = true; }
+      ]
+      ++ extra;
+      specialArgs = { inherit pkgs; };
+    }).config;
 
   withContractConfig = evaluate [ contract ];
   withoutContractConfig = evaluate [ ];
@@ -85,15 +123,21 @@ let
     # POLICY ABSENCE — the integration must not invent desktop furniture or private binds.
     "the public module ships no keybindings" = !(has withoutContract "binds {");
     "the public module does not invent lock, OSD, or polkit commands" =
-      lib.all (term: !(has withoutContract term)) [ "swaylock" "swayosd" "polkit" ];
+      lib.all (term: !(has withoutContract term))
+        [
+          "swaylock"
+          "swayosd"
+          "polkit"
+        ];
     "the public module ships no input, visual, workspace, or application policy" =
-      lib.all (term: !(has withoutContract term)) [
-        "input {"
-        "layout {"
-        "workspace \""
-        "window-rule {"
-        "screenshot-path"
-      ];
+      lib.all (term: !(has withoutContract term))
+        [
+          "input {"
+          "layout {"
+          "workspace \""
+          "window-rule {"
+          "screenshot-path"
+        ];
 
     # NON-VACUITY — without this, an empty render would make every hasInfix check above pass
     # trivially and the whole file would be a very confident no-op.
@@ -103,14 +147,17 @@ let
 
   failed = lib.attrNames (lib.filterAttrs (_: passed: !passed) results);
 in
-if failed == [ ]
+if
+  failed == [ ]
 # `pkgs.emptyFile`, NOT `pkgs.runCommand ... "touch $out"`: a `runCommand` marker's output path is
 # SYSTEM-DEPENDENT, so evaluating this check for a foreign arch under `--all-systems` on x86_64
 # turns "unchecked" into a real foreign-arch BUILD, which fails "platform mismatch" rather than
 # substituting. `emptyFile` is fixed-output content-addressed and substitutes everywhere -- the
 # same fix nixdesktop already applied to its own check markers.
-then pkgs.emptyFile
-else throw ''
-  nixciri: the nixdesktop.startup seam is broken. Failing assertions:
-  ${lib.concatMapStringsSep "\n" (f: "  - ${f}") failed}
-''
+then
+  pkgs.emptyFile
+else
+  throw ''
+    nixciri: the nixdesktop.startup seam is broken. Failing assertions:
+    ${lib.concatMapStringsSep "\n" (f: "  - ${f}") failed}
+  ''

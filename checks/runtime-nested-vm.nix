@@ -2,31 +2,75 @@
 # Boot an isolated NixOS VM, start a headless Weston parent, then run the exact
 # packaged Ciri binary as a nested compositor. IPC is permitted only after the
 # test has proved which new socket this compositor owns.
-{ pkgs, nixosModule, ciriPackage, ciriModule }:
+{
+  pkgs,
+  nixosModule,
+  ciriPackage,
+  ciriModule,
+}:
 let
-  names = [ "2" "11" "27" "3: web" "14: code" "38: chat" "alpha" "middle" "omega" "90" "42" "8" ];
-  evaluated = (pkgs.lib.evalModules {
-    specialArgs = { inherit pkgs; };
-    modules = [ ciriModule ({ lib, ... }: {
-      options = {
-        xdg.configFile = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
-        home.packages = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
-        home.file = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
-        systemd.user = lib.mkOption { type = lib.types.anything; default = { }; };
-        assertions = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
-        warnings = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
-      };
-      config.programs.ciri = {
-        enable = true;
-        workspaces = map (name: { inherit name; openOnOutput = "winit"; }) names;
-        extraTopLevel = ''
-          hotkey-overlay { skip-at-startup; }
-          animations { off; }
-        '';
-      };
-    }) ];
-  }).config;
-  config = assert pkgs.lib.all (a: a.assertion) evaluated.assertions;
+  names = [
+    "2"
+    "11"
+    "27"
+    "3: web"
+    "14: code"
+    "38: chat"
+    "alpha"
+    "middle"
+    "omega"
+    "90"
+    "42"
+    "8"
+  ];
+  evaluated =
+    (pkgs.lib.evalModules {
+      specialArgs = { inherit pkgs; };
+      modules = [
+        ciriModule
+        ({ lib, ... }: {
+          options = {
+            xdg.configFile = lib.mkOption {
+              type = lib.types.attrsOf lib.types.anything;
+              default = { };
+            };
+            home.packages = lib.mkOption {
+              type = lib.types.listOf lib.types.anything;
+              default = [ ];
+            };
+            home.file = lib.mkOption {
+              type = lib.types.attrsOf lib.types.anything;
+              default = { };
+            };
+            systemd.user = lib.mkOption {
+              type = lib.types.anything;
+              default = { };
+            };
+            assertions = lib.mkOption {
+              type = lib.types.listOf lib.types.anything;
+              default = [ ];
+            };
+            warnings = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [ ];
+            };
+          };
+          config.programs.ciri = {
+            enable = true;
+            workspaces = map (name: {
+              inherit name;
+              openOnOutput = "winit";
+            }) names;
+            extraTopLevel = ''
+              hotkey-overlay { skip-at-startup; }
+              animations { off; }
+            '';
+          };
+        })
+      ];
+    }).config;
+  config =
+    assert pkgs.lib.all (a: a.assertion) evaluated.assertions;
     pkgs.writeText "ciri-nested-vm.kdl" evaluated.xdg.configFile."ciri/config.kdl".text;
   workspaceNames = pkgs.writeText "ciri-test-workspaces.json" (builtins.toJSON names);
 in

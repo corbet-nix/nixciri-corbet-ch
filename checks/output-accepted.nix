@@ -10,7 +10,11 @@
 # having rejected every directive, forcing a stderr grep), the upstream `validate` subcommand exits
 # NON-ZERO on a rejected config -- confirmed empirically against the real binary (26.04, 2026-07)
 # before writing this check -- so this one gates on the exit status directly.
-{ pkgs, upstreamValidator, ciriModule }:
+{
+  pkgs,
+  upstreamValidator,
+  ciriModule,
+}:
 let
   lib = pkgs.lib;
   validator = lib.getExe upstreamValidator;
@@ -19,36 +23,89 @@ let
   # checks/startup-contract.nix and checks/output-contract.nix for the same doctrine.
   hmStub = { lib, ... }: {
     options = {
-      xdg.configFile = lib.mkOption { type = lib.types.attrsOf lib.types.attrs; default = { }; };
-      home.packages = lib.mkOption { type = lib.types.listOf lib.types.package; default = [ ]; };
-      home.file = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
-      systemd.user = lib.mkOption { type = lib.types.anything; default = { }; };
-      assertions = lib.mkOption { type = lib.types.listOf lib.types.unspecified; default = [ ]; };
-      warnings = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
+      xdg.configFile = lib.mkOption {
+        type = lib.types.attrsOf lib.types.attrs;
+        default = { };
+      };
+      home.packages = lib.mkOption {
+        type = lib.types.listOf lib.types.package;
+        default = [ ];
+      };
+      home.file = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+      };
+      systemd.user = lib.mkOption {
+        type = lib.types.anything;
+        default = { };
+      };
+      assertions = lib.mkOption {
+        type = lib.types.listOf lib.types.unspecified;
+        default = [ ];
+      };
+      warnings = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+      };
     };
   };
 
   # Minimal stand-ins for nixdisplay's monitor/layout producers and nixdesktop's session producer.
   outputEntrySubmodule = lib.types.submodule {
     options = {
-      monitor = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
-      connector = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
-      match = lib.mkOption { type = lib.types.enum [ "identity" "connector" ]; default = "identity"; };
-      enable = lib.mkOption { type = lib.types.bool; default = true; };
-      mode = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
-      modeline = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
-      scale = lib.mkOption { type = lib.types.nullOr lib.types.numbers.positive; default = null; };
+      monitor = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+      };
+      connector = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+      };
+      match = lib.mkOption {
+        type = lib.types.enum [
+          "identity"
+          "connector"
+        ];
+        default = "identity";
+      };
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+      };
+      mode = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+      };
+      modeline = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+      };
+      scale = lib.mkOption {
+        type = lib.types.nullOr lib.types.numbers.positive;
+        default = null;
+      };
       position = lib.mkOption {
-        type = lib.types.nullOr (lib.types.submodule {
-          options = {
-            x = lib.mkOption { type = lib.types.int; };
-            y = lib.mkOption { type = lib.types.int; };
-          };
-        });
+        type = lib.types.nullOr (
+          lib.types.submodule {
+            options = {
+              x = lib.mkOption { type = lib.types.int; };
+              y = lib.mkOption { type = lib.types.int; };
+            };
+          }
+        );
         default = null;
       };
       transform = lib.mkOption {
-        type = lib.types.enum [ "normal" "90" "180" "270" "flipped" "flipped-90" "flipped-180" "flipped-270" ];
+        type = lib.types.enum [
+          "normal"
+          "90"
+          "180"
+          "270"
+          "flipped"
+          "flipped-90"
+          "flipped-180"
+          "flipped-270"
+        ];
         default = "normal";
       };
     };
@@ -56,9 +113,14 @@ let
 
   layoutsFixture = { lib, ... }: {
     options.nixdisplay.layouts = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.submodule {
-        options.outputs = lib.mkOption { type = lib.types.listOf outputEntrySubmodule; default = [ ]; };
-      });
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options.outputs = lib.mkOption {
+            type = lib.types.listOf outputEntrySubmodule;
+            default = [ ];
+          };
+        }
+      );
       default = { };
     };
     config.nixdisplay.layouts.docked.outputs = [
@@ -67,7 +129,10 @@ let
         match = "identity";
         mode = "3840x2160@60";
         scale = 1.5;
-        position = { x = 0; y = 0; };
+        position = {
+          x = 0;
+          y = 0;
+        };
         transform = "90";
       }
       {
@@ -80,15 +145,19 @@ let
 
   monitorsFixture = { lib, ... }: {
     options.nixdisplay.monitors = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.submodule {
-        options = {
-          identifier = lib.mkOption { type = lib.types.str; };
-          aliases = lib.mkOption {
-            type = lib.types.listOf (lib.types.submodule { options.identifier = lib.mkOption { type = lib.types.str; }; });
-            default = [ ];
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            identifier = lib.mkOption { type = lib.types.str; };
+            aliases = lib.mkOption {
+              type = lib.types.listOf (
+                lib.types.submodule { options.identifier = lib.mkOption { type = lib.types.str; }; }
+              );
+              default = [ ];
+            };
           };
-        };
-      });
+        }
+      );
       default = { };
     };
     config.nixdisplay.monitors.u4323qe = {
@@ -99,17 +168,28 @@ let
 
   sessionsFixture = { lib, ... }: {
     options.nixdesktop.sessions = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.submodule {
-        options = {
-          permittedDevices = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
-          deniedDevices = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
-        };
-      });
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            permittedDevices = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [ ];
+            };
+            deniedDevices = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [ ];
+            };
+          };
+        }
+      );
       default = { };
     };
     config.nixdesktop.sessions.primary = {
       permittedDevices = [ "ast" ];
-      deniedDevices = [ "amd" "evdi" ];
+      deniedDevices = [
+        "amd"
+        "evdi"
+      ];
     };
   };
 
@@ -121,13 +201,21 @@ let
   # "amd" has both, proving the ordinary GPU case in the same real-binary pass.
   stableDevicePathsFixture = { lib, ... }: {
     options.nixgpu.stableDevicePaths.devices = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.submodule {
-        options = {
-          address = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
-          cardPath = lib.mkOption { type = lib.types.str; };
-          renderPath = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
-        };
-      });
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            address = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+            };
+            cardPath = lib.mkOption { type = lib.types.str; };
+            renderPath = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+            };
+          };
+        }
+      );
       default = { };
     };
     config.nixgpu.stableDevicePaths.devices = {
@@ -159,7 +247,10 @@ let
     programs.ciri.enable = true;
     programs.ciri.workspaces = [
       { name = "2"; }
-      { name = "11: code"; openOnOutput = "DP-2"; }
+      {
+        name = "11: code";
+        openOnOutput = "DP-2";
+      }
       { name = ''notes "quoted" \\ archive''; }
     ];
     programs.ciri.layout = "docked";
@@ -248,10 +339,19 @@ let
     '';
   };
 
-  evaluated = (lib.evalModules {
-    modules = [ hmStub ciriModule layoutsFixture monitorsFixture sessionsFixture stableDevicePathsFixture fixture ];
-    specialArgs = { inherit pkgs; };
-  }).config;
+  evaluated =
+    (lib.evalModules {
+      modules = [
+        hmStub
+        ciriModule
+        layoutsFixture
+        monitorsFixture
+        sessionsFixture
+        stableDevicePathsFixture
+        fixture
+      ];
+      specialArgs = { inherit pkgs; };
+    }).config;
 
   rendered = evaluated.xdg.configFile."ciri/config.kdl".text;
 
@@ -261,7 +361,10 @@ let
   # `assert` throws with the *first* failing message, which is enough to find the rest from.
   failedAssertion = lib.findFirst (a: !a.assertion) null evaluated.assertions;
   rendered' =
-    assert (failedAssertion == null || throw "nixciri: this check's own fixture fails an assertion: ${failedAssertion.message}");
+    assert (
+      failedAssertion == null
+      || throw "nixciri: this check's own fixture fails an assertion: ${failedAssertion.message}"
+    );
     rendered;
 
   # The one thing every check in checks/output-contract.nix cannot prove: this file evaluates
@@ -270,8 +373,10 @@ let
   # bare device names is a clear, named Nix-level failure instead of an opaque parser rejection.
   # The inherited parser accepts a bare name as a syntactically valid but useless string.
   rendered'' =
-    assert (lib.hasInfix "/dev/dri/by-path/" rendered'
-      || throw "nixciri: the rendered debug block contains no /dev/dri/by-path/* path -- device restriction regressed back to bare names.");
+    assert (
+      lib.hasInfix "/dev/dri/by-path/" rendered'
+      || throw "nixciri: the rendered debug block contains no /dev/dri/by-path/* path -- device restriction regressed back to bare names."
+    );
     rendered';
 
   configFile = pkgs.writeText "ciri-fixture-config.kdl" rendered'';
@@ -283,9 +388,9 @@ let
   '';
 in
 pkgs.runCommand "ciri-output-accepted"
-{
-  inherit configFile poison validator;
-}
+  {
+    inherit configFile poison validator;
+  }
   ''
     set +e
 

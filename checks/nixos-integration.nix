@@ -2,7 +2,11 @@
 # Evaluate the NixOS integration with and without nixdesktop's optional
 # registry. The product must install standalone and register the exact same
 # complete Ciri descriptor when the neutral launcher is composed.
-{ pkgs, lib ? pkgs.lib, nixosModule }:
+{
+  pkgs,
+  lib ? pkgs.lib,
+  nixosModule,
+}:
 let
   fakeCiri = pkgs.writeShellScriptBin "ciri" "exit 0";
 
@@ -16,7 +20,10 @@ let
         type = lib.types.listOf lib.types.package;
         default = [ ];
       };
-      xdg.portal = lib.mkOption { type = lib.types.anything; default = { }; };
+      xdg.portal = lib.mkOption {
+        type = lib.types.anything;
+        default = { };
+      };
     };
   };
 
@@ -27,15 +34,24 @@ let
     };
   };
 
-  evaluate = modules: (lib.evalModules {
-    specialArgs = { inherit pkgs; };
-    modules = [ baseStubs nixosModule ] ++ modules ++ [{
-      programs.ciri = {
-        enable = true;
-        package = fakeCiri;
-      };
-    }];
-  }).config;
+  evaluate =
+    modules:
+    (lib.evalModules {
+      specialArgs = { inherit pkgs; };
+      modules = [
+        baseStubs
+        nixosModule
+      ]
+      ++ modules
+      ++ [
+        {
+          programs.ciri = {
+            enable = true;
+            package = fakeCiri;
+          };
+        }
+      ];
+    }).config;
 
   standalone = evaluate [ ];
   composed = evaluate [ desktopStub ];
@@ -59,9 +75,10 @@ let
 
   failed = lib.attrNames (lib.filterAttrs (_: passed: !passed) results);
 in
-if failed == [ ]
-then pkgs.emptyFile
-else throw ''
-  nixciri: the NixOS integration is broken. Failing assertions:
-  ${lib.concatMapStringsSep "\n" (failure: "  - ${failure}") failed}
-''
+if failed == [ ] then
+  pkgs.emptyFile
+else
+  throw ''
+    nixciri: the NixOS integration is broken. Failing assertions:
+    ${lib.concatMapStringsSep "\n" (failure: "  - ${failure}") failed}
+  ''

@@ -9,7 +9,11 @@
 # against nixhost's own lib/facts.nix tests). `ciriModule` arrives here ALREADY partially applied
 # over the real, locked `nixhost.lib.probeFact`/`collectProbes` (see flake.nix) -- this file never
 # reaches for the raw `../home/ciri.nix` path.
-{ pkgs, lib ? pkgs.lib, ciriModule }:
+{
+  pkgs,
+  lib ? pkgs.lib,
+  ciriModule,
+}:
 let
   stubs = { lib, ... }: {
     options = {
@@ -17,11 +21,26 @@ let
         type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
         default = { };
       };
-      home.packages = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
-      home.file = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
-      systemd.user = lib.mkOption { type = lib.types.anything; default = { }; };
-      assertions = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
-      warnings = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
+      home.packages = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+      };
+      home.file = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+      };
+      systemd.user = lib.mkOption {
+        type = lib.types.anything;
+        default = { };
+      };
+      assertions = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+      };
+      warnings = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+      };
     };
   };
 
@@ -32,24 +51,59 @@ let
 
   outputEntrySubmodule = lib.types.submodule {
     options = {
-      monitor = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
-      connector = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
-      match = lib.mkOption { type = lib.types.enum [ "identity" "connector" ]; default = "identity"; };
-      enable = lib.mkOption { type = lib.types.bool; default = true; };
-      mode = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
-      modeline = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
-      scale = lib.mkOption { type = lib.types.nullOr lib.types.numbers.positive; default = null; };
+      monitor = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+      };
+      connector = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+      };
+      match = lib.mkOption {
+        type = lib.types.enum [
+          "identity"
+          "connector"
+        ];
+        default = "identity";
+      };
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+      };
+      mode = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+      };
+      modeline = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+      };
+      scale = lib.mkOption {
+        type = lib.types.nullOr lib.types.numbers.positive;
+        default = null;
+      };
       position = lib.mkOption {
-        type = lib.types.nullOr (lib.types.submodule {
-          options = {
-            x = lib.mkOption { type = lib.types.int; };
-            y = lib.mkOption { type = lib.types.int; };
-          };
-        });
+        type = lib.types.nullOr (
+          lib.types.submodule {
+            options = {
+              x = lib.mkOption { type = lib.types.int; };
+              y = lib.mkOption { type = lib.types.int; };
+            };
+          }
+        );
         default = null;
       };
       transform = lib.mkOption {
-        type = lib.types.enum [ "normal" "90" "180" "270" "flipped" "flipped-90" "flipped-180" "flipped-270" ];
+        type = lib.types.enum [
+          "normal"
+          "90"
+          "180"
+          "270"
+          "flipped"
+          "flipped-90"
+          "flipped-180"
+          "flipped-270"
+        ];
         default = "normal";
       };
     };
@@ -57,9 +111,14 @@ let
 
   layoutsFixture = { lib, ... }: {
     options.nixdisplay.layouts = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.submodule {
-        options.outputs = lib.mkOption { type = lib.types.listOf outputEntrySubmodule; default = [ ]; };
-      });
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options.outputs = lib.mkOption {
+            type = lib.types.listOf outputEntrySubmodule;
+            default = [ ];
+          };
+        }
+      );
       default = { };
     };
     # One identity-matched entry (the panel this session's whole translation exists for) and one
@@ -71,7 +130,10 @@ let
         match = "identity";
         mode = "3840x2160@60";
         scale = 1.5;
-        position = { x = 0; y = 0; };
+        position = {
+          x = 0;
+          y = 0;
+        };
         transform = "90"; # chosen precisely because sway/scroll would have to invert this; niri must not.
       }
       {
@@ -84,15 +146,19 @@ let
 
   monitorsFixture = { lib, ... }: {
     options.nixdisplay.monitors = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.submodule {
-        options = {
-          identifier = lib.mkOption { type = lib.types.str; };
-          aliases = lib.mkOption {
-            type = lib.types.listOf (lib.types.submodule { options.identifier = lib.mkOption { type = lib.types.str; }; });
-            default = [ ];
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            identifier = lib.mkOption { type = lib.types.str; };
+            aliases = lib.mkOption {
+              type = lib.types.listOf (
+                lib.types.submodule { options.identifier = lib.mkOption { type = lib.types.str; }; }
+              );
+              default = [ ];
+            };
           };
-        };
-      });
+        }
+      );
       default = { };
     };
     # A monitor with one alias -- the KVM-fed panel case nixdisplay documents, where the
@@ -105,18 +171,29 @@ let
 
   sessionsFixture = { lib, ... }: {
     options.nixdesktop.sessions = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.submodule {
-        options = {
-          permittedDevices = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
-          deniedDevices = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
-        };
-      });
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            permittedDevices = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [ ];
+            };
+            deniedDevices = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [ ];
+            };
+          };
+        }
+      );
       default = { };
     };
     config.nixdesktop.sessions = {
       primary = {
         permittedDevices = [ "ast" ];
-        deniedDevices = [ "amd" "evdi" ];
+        deniedDevices = [
+          "amd"
+          "evdi"
+        ];
       };
       # Two more, for the nixgpu-resolution failure paths below: one naming a device the
       # inventory does not declare AT ALL, one naming a device the inventory HAS but with no
@@ -140,13 +217,21 @@ let
   # no `address` -- the one state nixgpu's own cardPath/renderPath can never resolve from.
   stableDevicePathsFixture = { lib, ... }: {
     options.nixgpu.stableDevicePaths.devices = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.submodule {
-        options = {
-          address = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
-          cardPath = lib.mkOption { type = lib.types.str; };
-          renderPath = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
-        };
-      });
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            address = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+            };
+            cardPath = lib.mkOption { type = lib.types.str; };
+            renderPath = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+            };
+          };
+        }
+      );
       default = { };
     };
     config.nixgpu.stableDevicePaths.devices = {
@@ -183,14 +268,23 @@ let
   # The decoy: nixdisplay is composed through an unrelated leaf, but its layouts module is not.
   # This is the unresolved state probeFact must distinguish from total namespace absence.
   unrelatedNixdisplay = { lib, ... }: {
-    options.nixdisplay.roles = lib.mkOption { type = lib.types.attrsOf lib.types.bool; default = { }; };
+    options.nixdisplay.roles = lib.mkOption {
+      type = lib.types.attrsOf lib.types.bool;
+      default = { };
+    };
     config.nixdisplay.roles = { };
   };
 
-  evalCiri = extra: (lib.evalModules {
-    modules = [ stubs ciriModule ] ++ extra;
-    specialArgs = { inherit pkgs; };
-  }).config;
+  evalCiri =
+    extra:
+    (lib.evalModules {
+      modules = [
+        stubs
+        ciriModule
+      ]
+      ++ extra;
+      specialArgs = { inherit pkgs; };
+    }).config;
 
   render = extra: (evalCiri extra).xdg.configFile."ciri/config.kdl".text;
   warningsOf = extra: (evalCiri extra).warnings;
@@ -203,7 +297,8 @@ let
   # own indentation choices, which a raw multi-line `hasInfix` would otherwise couple this check to.
   lines = text: lib.splitString "\n" text;
   trimmed = s: lib.strings.trim s;
-  indexOfLine = text: needle:
+  indexOfLine =
+    text: needle:
     let
       ls = lines text;
       hits = lib.filter (i: has (builtins.elemAt ls i) needle) (lib.range 0 (builtins.length ls - 1));
@@ -211,7 +306,9 @@ let
     if hits == [ ] then null else builtins.head hits;
   lineAt = text: i: builtins.elemAt (lines text) i;
 
-  base = { programs.ciri.enable = true; };
+  base = {
+    programs.ciri.enable = true;
+  };
 
   # ── manual `outputs`: block shape, quoting, modeline requoting, transform, off ────────────────
   manualRendered = render [
@@ -222,57 +319,135 @@ let
           mode = "3840x2160@60";
           modeline = "148.50 1920 2008 2052 2200 1080 1084 1089 1125 +hsync +vsync";
           scale = 1.5;
-          position = { x = 0; y = 0; };
+          position = {
+            x = 0;
+            y = 0;
+          };
           transform = "flipped-270";
         };
-        "Off Panel" = { enable = false; };
+        "Off Panel" = {
+          enable = false;
+        };
       };
     }
   ];
 
   # Every transform value niri's own KDL enum accepts, rendered one at a time -- proving
   # passthrough for ALL of them, not just whichever one the fixtures above happen to pick.
-  transformValues = [ "normal" "90" "180" "270" "flipped" "flipped-90" "flipped-180" "flipped-270" ];
-  transformRendered = t: render [ base { programs.ciri.outputs."DP-1" = { transform = t; }; } ];
+  transformValues = [
+    "normal"
+    "90"
+    "180"
+    "270"
+    "flipped"
+    "flipped-90"
+    "flipped-180"
+    "flipped-270"
+  ];
+  transformRendered =
+    t:
+    render [
+      base
+      {
+        programs.ciri.outputs."DP-1" = {
+          transform = t;
+        };
+      }
+    ];
 
   # ── layout translation: alias variants, connector passthrough, transform passthrough ─────────
-  layoutRendered = render [ base layoutsFixture monitorsFixture { programs.ciri.layout = "docked"; } ];
+  layoutRendered = render [
+    base
+    layoutsFixture
+    monitorsFixture
+    { programs.ciri.layout = "docked"; }
+  ];
 
   # ── session translation: denylist + primary render device, resolved to REAL stable paths ──────
-  sessionRendered = render [ base sessionsFixture stableDevicePathsFixture { programs.ciri.session = "primary"; } ];
-  sessionWarnings = warningsOf [ base sessionsFixture stableDevicePathsFixture { programs.ciri.session = "primary"; } ];
+  sessionRendered = render [
+    base
+    sessionsFixture
+    stableDevicePathsFixture
+    { programs.ciri.session = "primary"; }
+  ];
+  sessionWarnings = warningsOf [
+    base
+    sessionsFixture
+    stableDevicePathsFixture
+    { programs.ciri.session = "primary"; }
+  ];
 
   # ── fact-wiring: an unresolvable name is a hard failure, never a silent no-op ─────────────────
-  unknownLayoutAssertions = assertionsOf [ base layoutsFixture { programs.ciri.layout = "nonexistent"; } ];
-  unknownSessionAssertions = assertionsOf [ base sessionsFixture { programs.ciri.session = "nonexistent"; } ];
+  unknownLayoutAssertions = assertionsOf [
+    base
+    layoutsFixture
+    { programs.ciri.layout = "nonexistent"; }
+  ];
+  unknownSessionAssertions = assertionsOf [
+    base
+    sessionsFixture
+    { programs.ciri.session = "nonexistent"; }
+  ];
 
   # ── fact-wiring: the niri-version gate on the volatile `debug` namespace ───────────────────────
-  packageMissingAssertions =
-    assertionsOf [ base sessionsFixture stableDevicePathsFixture { programs.ciri.session = "primary"; } ];
+  packageMissingAssertions = assertionsOf [
+    base
+    sessionsFixture
+    stableDevicePathsFixture
+    { programs.ciri.session = "primary"; }
+  ];
   packageTooOldAssertions = assertionsOf [
-    base sessionsFixture stableDevicePathsFixture
-    { programs.ciri.session = "primary"; programs.ciri.package = fakeCiriPackage "24.01"; }
+    base
+    sessionsFixture
+    stableDevicePathsFixture
+    {
+      programs.ciri.session = "primary";
+      programs.ciri.package = fakeCiriPackage "24.01";
+    }
   ];
   packageOkAssertions = assertionsOf [
-    base sessionsFixture stableDevicePathsFixture
-    { programs.ciri.session = "primary"; programs.ciri.package = fakeCiriPackage "26.04"; }
+    base
+    sessionsFixture
+    stableDevicePathsFixture
+    {
+      programs.ciri.session = "primary";
+      programs.ciri.package = fakeCiriPackage "26.04";
+    }
   ];
 
   # ── fact-wiring: a device name that cannot resolve to a stable path is a hard failure too ─────
   orphanDeviceAssertions = assertionsOf [
-    base sessionsFixture stableDevicePathsFixture
-    { programs.ciri.session = "orphan-device"; programs.ciri.package = fakeCiriPackage "26.04"; }
+    base
+    sessionsFixture
+    stableDevicePathsFixture
+    {
+      programs.ciri.session = "orphan-device";
+      programs.ciri.package = fakeCiriPackage "26.04";
+    }
   ];
   noAddressAssertions = assertionsOf [
-    base sessionsFixture stableDevicePathsFixture
-    { programs.ciri.session = "no-address-device"; programs.ciri.package = fakeCiriPackage "26.04"; }
+    base
+    sessionsFixture
+    stableDevicePathsFixture
+    {
+      programs.ciri.session = "no-address-device";
+      programs.ciri.package = fakeCiriPackage "26.04";
+    }
   ];
 
   # ── fact-wiring: nixdisplay composed (via an unrelated leaf), layouts genuinely never
   # imported -- must warn AND fail, because the host explicitly asked for a layout it does not
   # have. This is state (c) from nixhost's own lib/facts.nix, proven through THIS module.
-  renamedWarnings = warningsOf [ base unrelatedNixdisplay { programs.ciri.layout = "docked"; } ];
-  renamedAssertions = assertionsOf [ base unrelatedNixdisplay { programs.ciri.layout = "docked"; } ];
+  renamedWarnings = warningsOf [
+    base
+    unrelatedNixdisplay
+    { programs.ciri.layout = "docked"; }
+  ];
+  renamedAssertions = assertionsOf [
+    base
+    unrelatedNixdisplay
+    { programs.ciri.layout = "docked"; }
+  ];
 
   # ── the quiet baseline: nothing composed, nothing named -- silent and correct ─────────────────
   quietRendered = render [ base ];
@@ -299,17 +474,34 @@ let
 
   results = {
     "duplicate workspace names fail before compositor startup" =
-      lib.any (m: has m "programs.ciri.workspaces") (failingMessages (assertionsOf [
-        base { programs.ciri.workspaces = [ { name = "Work"; } { name = "work"; } ]; }
-      ]));
+      lib.any (m: has m "programs.ciri.workspaces")
+        (
+          failingMessages (assertionsOf [
+            base
+            {
+              programs.ciri.workspaces = [
+                { name = "Work"; }
+                { name = "work"; }
+              ];
+            }
+          ])
+        );
     "workspace declaration order is independent of numeric names" =
-      let rendered = render [ base {
-        programs.ciri.workspaces = [ { name = "90"; } { name = "4"; } { name = "27"; } ];
-      } ]; in
+      let
+        rendered = render [
+          base
+          {
+            programs.ciri.workspaces = [
+              { name = "90"; }
+              { name = "4"; }
+              { name = "27"; }
+            ];
+          }
+        ];
+      in
       indexOfLine rendered ''workspace "90"'' < indexOfLine rendered ''workspace "4"''
       && indexOfLine rendered ''workspace "4"'' < indexOfLine rendered ''workspace "27"'';
-    "empty workspace policy does not create implicit slots" =
-      !(has quietRendered "workspace \"");
+    "empty workspace policy does not create implicit slots" = !(has quietRendered "workspace \"");
     # ── a structured output renders valid-looking KDL (block shape, fields reach the file) ─────
     "an identity key containing spaces is quoted as ONE KDL string" =
       has manualRendered ''output "Dell Inc. DELL U4323QE 9BQR2P3" {'';
@@ -326,8 +518,9 @@ let
       has manualRendered ''"+hsync" "+vsync"'';
 
     # ── transform passes through UNCHANGED for every accepted value -- no inversion table ──────
-    "transform passes through unmodified for every accepted value" =
-      lib.all (t: has (transformRendered t) ''transform "${t}"'') transformValues;
+    "transform passes through unmodified for every accepted value" = lib.all (
+      t: has (transformRendered t) ''transform "${t}"''
+    ) transformValues;
 
     # ── layout translation: one block per alias identity variant ──────────────────────────────
     "the monitor's own identity gets a block" =
@@ -357,64 +550,73 @@ let
     # substring "/dev/dri" too, which a whole-text search would pass trivially either way.
     "the debug block's device values are stable /dev/dri/by-path paths, never bare device names" =
       let
-        deviceLines = lib.filter
-          (l: has l "render-drm-device" || has l "ignore-drm-device")
-          (lines sessionRendered);
+        deviceLines = lib.filter (l: has l "render-drm-device" || has l "ignore-drm-device") (
+          lines sessionRendered
+        );
       in
       deviceLines != [ ] && lib.all (l: has l "/dev/dri/by-path/") deviceLines;
-    "using a session renders a debug-namespace volatility warning" =
-      lib.any (w: has w "debug") sessionWarnings;
+    "using a session renders a debug-namespace volatility warning" = lib.any (
+      w: has w "debug"
+    ) sessionWarnings;
 
     # ── fact-wiring: an unresolvable name is a hard build failure, never a silent no-op ────────
-    "naming an undeclared layout fails the build, naming it" =
-      lib.any (m: has m ''"nonexistent"'' && has m "programs.ciri.layout")
-        (failingMessages unknownLayoutAssertions);
-    "naming an undeclared session fails the build, naming it" =
-      lib.any (m: has m ''"nonexistent"'' && has m "programs.ciri.session")
-        (failingMessages unknownSessionAssertions);
+    "naming an undeclared layout fails the build, naming it" = lib.any (
+      m: has m ''"nonexistent"'' && has m "programs.ciri.layout"
+    ) (failingMessages unknownLayoutAssertions);
+    "naming an undeclared session fails the build, naming it" = lib.any (
+      m: has m ''"nonexistent"'' && has m "programs.ciri.session"
+    ) (failingMessages unknownSessionAssertions);
 
     # ── fact-wiring: the volatile `debug` namespace is pinned to a real niri VERSION ───────────
-    "a session with no package set fails the build, naming programs.ciri.package" =
-      lib.any (m: has m "programs.ciri.package") (failingMessages packageMissingAssertions);
-    "a session on a Ciri older than 25.11 fails the build, naming both versions" =
-      lib.any (m: has m "24.01" && has m "25.11") (failingMessages packageTooOldAssertions);
-    "a session on Ciri >= 25.11 with a fully-resolved device set passes every assertion" =
-      lib.all (a: a.assertion) packageOkAssertions;
+    "a session with no package set fails the build, naming programs.ciri.package" = lib.any (
+      m: has m "programs.ciri.package"
+    ) (failingMessages packageMissingAssertions);
+    "a session on a Ciri older than 25.11 fails the build, naming both versions" = lib.any (
+      m: has m "24.01" && has m "25.11"
+    ) (failingMessages packageTooOldAssertions);
+    "a session on Ciri >= 25.11 with a fully-resolved device set passes every assertion" = lib.all (
+      a: a.assertion
+    ) packageOkAssertions;
 
     # ── fact-wiring: a device name that cannot resolve to a stable path is a hard failure too ──
-    "a device absent from nixgpu.stableDevicePaths fails the build, naming the device" =
-      lib.any (m: has m ''"ghost"'' && has m "nixgpu.stableDevicePaths")
-        (failingMessages orphanDeviceAssertions);
-    "a device declaring no `address` fails the build, naming it" =
-      lib.any (m: has m ''"unaddressed"'' && has m "address")
-        (failingMessages noAddressAssertions);
+    "a device absent from nixgpu.stableDevicePaths fails the build, naming the device" = lib.any (
+      m: has m ''"ghost"'' && has m "nixgpu.stableDevicePaths"
+    ) (failingMessages orphanDeviceAssertions);
+    "a device declaring no `address` fails the build, naming it" = lib.any (
+      m: has m ''"unaddressed"'' && has m "address"
+    ) (failingMessages noAddressAssertions);
 
     # ── fact-wiring: nixdisplay composed elsewhere, layouts genuinely absent -- warn AND fail ──
     "layouts genuinely absent (nixdisplay composed via an unrelated leaf) warns" =
       renamedWarnings != [ ] && lib.any (w: has w "nixdisplay.layouts") renamedWarnings;
-    "the same case also fails the build, not just warns" =
-      lib.any (a: !a.assertion) renamedAssertions;
+    "the same case also fails the build, not just warns" = lib.any (a: !a.assertion) renamedAssertions;
 
     # ── the quiet baseline: nothing named, nothing composed -- silent and correct ──────────────
     "with no layout/session named, nothing warns" = quietWarnings == [ ];
     "with no layout/session named, nothing fails" = lib.all (a: a.assertion) quietAssertions;
     "with no layout/session named, the auto-detect comment is rendered" =
       has quietRendered "Ciri auto-detects";
-    "with no layout/session named, no debug block is rendered" =
-      !(has quietRendered "debug {");
+    "with no layout/session named, no debug block is rendered" = !(has quietRendered "debug {");
 
     # ── NON-VACUITY ─────────────────────────────────────────────────────────────────────────────
-    "every render used above is a real, non-empty config" =
-      lib.all (s: lib.stringLength s > 200) [ manualRendered layoutRendered sessionRendered quietRendered ];
+    "every render used above is a real, non-empty config" = lib.all (s: lib.stringLength s > 200) [
+      manualRendered
+      layoutRendered
+      sessionRendered
+      quietRendered
+    ];
   };
 
   failed = lib.attrNames (lib.filterAttrs (_: passed: !passed) results);
 in
-if failed == [ ]
+if
+  failed == [ ]
 # `pkgs.emptyFile`, not a `runCommand` marker -- see checks/startup-contract.nix's own comment on
 # why a runCommand output path is system-dependent and breaks `--all-systems` on a foreign arch.
-then pkgs.emptyFile
-else throw ''
-  nixciri: the structured output/layout/session seam is broken. Failing assertions:
-  ${lib.concatMapStringsSep "\n" (f: "  - ${f}") failed}
-''
+then
+  pkgs.emptyFile
+else
+  throw ''
+    nixciri: the structured output/layout/session seam is broken. Failing assertions:
+    ${lib.concatMapStringsSep "\n" (f: "  - ${f}") failed}
+  ''

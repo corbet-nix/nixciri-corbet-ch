@@ -15,7 +15,12 @@
 # `nixdesktop.sessions`, `nixgpu.stableDevicePaths.devices`) renders nothing at all on a host
 # that never composed the sibling that owns it, silently and correctly.
 { probeFact, collectProbes }:
-{ lib, config, options, ... }:
+{
+  lib,
+  config,
+  options,
+  ...
+}:
 let
   cfg = config.programs.ciri;
 
@@ -30,8 +35,7 @@ let
   #
   # `spawn-sh-at-startup`, not `spawn-at-startup`: contract entries are shell command strings,
   # while Ciri's plain spawn form takes argv.
-  neutralStartup =
-    map (c: ''spawn-sh-at-startup "${c}"'') (config.nixdesktop.startup or [ ]);
+  neutralStartup = map (c: ''spawn-sh-at-startup "${c}"'') (config.nixdesktop.startup or [ ]);
 
   # ── Structured output rendering ─────────────────────────────────────────────────────────────
   #
@@ -57,7 +61,8 @@ let
   # multi-word identity triple go through one code path instead of two. Same escaping doctrine as
   # nixscroll's `home/scroll.nix` `quoteName` -- double quotes are documented KDL grammar here,
   # not a shell-quoting convention, so this is not `lib.escapeShellArg`.
-  quoteKdl = n: ''"${lib.replaceStrings [ "\\" ''"'' "\n" "\r" "\t" ] [ "\\\\" ''\"'' "\\n" "\\r" "\\t" ] n}"'';
+  quoteKdl =
+    n: ''"${lib.replaceStrings [ "\\" ''"'' "\n" "\r" "\t" ] [ "\\\\" ''\"'' "\\n" "\\r" "\\t" ] n}"'';
 
   # niri's `modeline` directive (KDL, since niri 25.11) takes the SAME nine timing numbers, in
   # the SAME order, as nixdisplay's neutral `modeline` string (`modules/layouts.nix`) -- but Ciri
@@ -71,8 +76,9 @@ let
   renderModeline =
     raw:
     let
-      toks = lib.filter (t: t != "")
-        (lib.splitString " " (lib.replaceStrings [ "\t" "\n" ] [ " " " " ] raw));
+      toks = lib.filter (t: t != "") (
+        lib.splitString " " (lib.replaceStrings [ "\t" "\n" ] [ " " " " ] raw)
+      );
       numeric = lib.take 9 toks;
       flags = lib.drop 9 toks;
     in
@@ -123,12 +129,20 @@ let
     };
 
     position = lib.mkOption {
-      type = lib.types.nullOr (lib.types.submodule {
-        options = {
-          x = lib.mkOption { type = lib.types.int; description = "Logical-pixel X."; };
-          y = lib.mkOption { type = lib.types.int; description = "Logical-pixel Y."; };
-        };
-      });
+      type = lib.types.nullOr (
+        lib.types.submodule {
+          options = {
+            x = lib.mkOption {
+              type = lib.types.int;
+              description = "Logical-pixel X.";
+            };
+            y = lib.mkOption {
+              type = lib.types.int;
+              description = "Logical-pixel Y.";
+            };
+          };
+        }
+      );
       default = null;
       description = ''
         Top-left corner in Ciri's logical coordinate space, or `null` for automatic placement.
@@ -167,16 +181,21 @@ let
     matchName: o:
     let
       body =
-        if !o.enable then [ "off" ]
-        else lib.filter (l: l != null) [
-          (if o.mode != null then "mode ${quoteKdl o.mode}" else null)
-          (if o.modeline != null then "modeline ${renderModeline o.modeline}" else null)
-          (if o.scale != null then "scale ${toString o.scale}" else null)
-          (if o.position != null
-            then "position x=${toString o.position.x} y=${toString o.position.y}"
-            else null)
-          "transform ${quoteKdl o.transform}"
-        ];
+        if !o.enable then
+          [ "off" ]
+        else
+          lib.filter (l: l != null) [
+            (if o.mode != null then "mode ${quoteKdl o.mode}" else null)
+            (if o.modeline != null then "modeline ${renderModeline o.modeline}" else null)
+            (if o.scale != null then "scale ${toString o.scale}" else null)
+            (
+              if o.position != null then
+                "position x=${toString o.position.x} y=${toString o.position.y}"
+              else
+                null
+            )
+            "transform ${quoteKdl o.transform}"
+          ];
     in
     ''
       output ${quoteKdl matchName} {
@@ -215,22 +234,34 @@ let
   # exactly like no block at all -- the output silently keeps its default mode/position/scale --
   # so every variant gets the identical rendered fields.
   layoutOutputBlocks =
-    if cfg.layout == null then [ ]
+    if cfg.layout == null then
+      [ ]
     else
       let
         layout = layoutsProbe.value.${cfg.layout};
         resolvedEntry = o: {
-          inherit (o) enable mode modeline scale position transform;
+          inherit (o)
+            enable
+            mode
+            modeline
+            scale
+            position
+            transform
+            ;
         };
-        matchNamesOf = o:
-          if o.match == "connector" then [ o.connector ]
+        matchNamesOf =
+          o:
+          if o.match == "connector" then
+            [ o.connector ]
           else
-            let m = monitorsProbe.value.${o.monitor}; in
+            let
+              m = monitorsProbe.value.${o.monitor};
+            in
             [ m.identifier ] ++ map (a: a.identifier) m.aliases;
       in
-      lib.concatMap
-        (o: map (name: renderOutputBlock name (resolvedEntry o)) (matchNamesOf o))
-        layout.outputs;
+      lib.concatMap (
+        o: map (name: renderOutputBlock name (resolvedEntry o)) (matchNamesOf o)
+      ) layout.outputs;
 
   # ── Consuming nixdesktop.sessions.<cfg.session>.{permittedDevices,deniedDevices} ─────────────
   #
@@ -274,7 +305,10 @@ let
   stableDevicePathsProbe = probeFact {
     inherit config;
     namespace = "nixgpu";
-    path = [ "stableDevicePaths" "devices" ];
+    path = [
+      "stableDevicePaths"
+      "devices"
+    ];
     fallback = { };
   };
 
@@ -288,20 +322,23 @@ let
   # node it was given, for both halves of the pair, logging a warning and returning no error. So
   # a card-only device's `cardPath` resolves correctly here, matching niri's own documented
   # fallback rather than working around it.
-  devicePathFor = deviceName:
-    let d = stableDevicePathsProbe.value.${deviceName};
-    in if d.renderPath != null then d.renderPath else d.cardPath;
+  devicePathFor =
+    deviceName:
+    let
+      d = stableDevicePathsProbe.value.${deviceName};
+    in
+    if d.renderPath != null then d.renderPath else d.cardPath;
 
   deviceDebugLines =
-    if cfg.session == null then [ ]
+    if cfg.session == null then
+      [ ]
     else
       let
         s = sessionsProbe.value.${cfg.session};
         permitted = s.permittedDevices;
         denied = s.deniedDevices;
       in
-      lib.optional (permitted != [ ])
-        "render-drm-device ${quoteKdl (devicePathFor (lib.head permitted))}"
+      lib.optional (permitted != [ ]) "render-drm-device ${quoteKdl (devicePathFor (lib.head permitted))}"
       ++ map (d: "ignore-drm-device ${quoteKdl (devicePathFor d)}") denied;
 
   # REAL /dev/dri/by-path/* PATHS, not device names -- the opposite of what an earlier version of
@@ -318,7 +355,8 @@ let
   # exactly what lets this module bake the real path in here instead of deferring to a runtime
   # resolver Ciri would never call.
   deviceDebugBlock =
-    if deviceDebugLines == [ ] then ""
+    if deviceDebugLines == [ ] then
+      ""
     else
       ''
 
@@ -403,16 +441,19 @@ let
   # Render the flags that go between a bind's key combo and its `{ }` block. Only ever
   # emits a flag when it differs from Ciri's default (see the options above) -- e.g.
   # plain `Mod+Left { focus-column-left; }`, never `Mod+Left repeat=true { ...; }`.
-  renderBindFlags = b: lib.concatStringsSep " " (
-    lib.optional (b.hotkeyOverlayTitle != null) ''hotkey-overlay-title="${b.hotkeyOverlayTitle}"''
-    ++ lib.optional b.allowWhenLocked "allow-when-locked=true"
-    ++ lib.optional (!b.repeat) "repeat=false"
-    ++ lib.optional (!b.allowInhibiting) "allow-inhibiting=false"
-  );
+  renderBindFlags =
+    b:
+    lib.concatStringsSep " " (
+      lib.optional (b.hotkeyOverlayTitle != null) ''hotkey-overlay-title="${b.hotkeyOverlayTitle}"''
+      ++ lib.optional b.allowWhenLocked "allow-when-locked=true"
+      ++ lib.optional (!b.repeat) "repeat=false"
+      ++ lib.optional (!b.allowInhibiting) "allow-inhibiting=false"
+    );
 
   # Render one `binds { }` line for one `cfg.binds` entry. `null` -- a removed bind -- drops
   # out via the `lib.filter` in `bindsSection` below.
-  renderBind = name: value:
+  renderBind =
+    name: value:
     if value == null then
       null
     else if builtins.isString value then
@@ -431,36 +472,46 @@ let
   );
 
   bindsBlock =
-    if bindsSection == "" && cfg.extraBinds == "" then ""
-    else ''
-      binds {
-          ${bindsSection}
-          ${cfg.extraBinds}
-      }
-    '';
+    if bindsSection == "" && cfg.extraBinds == "" then
+      ""
+    else
+      ''
+        binds {
+            ${bindsSection}
+            ${cfg.extraBinds}
+        }
+      '';
 in
 {
   options.programs.ciri = {
     enable = lib.mkEnableOption "declarative Ciri config (~/.config/ciri/config.kdl)";
 
     workspaces = lib.mkOption {
-      type = lib.types.listOf (lib.types.submodule {
-        options = {
-          name = lib.mkOption {
-            type = lib.types.nonEmptyStr;
-            example = "work";
-            description = "Persistent workspace name; numeric names are names, not dynamic indices.";
+      type = lib.types.listOf (
+        lib.types.submodule {
+          options = {
+            name = lib.mkOption {
+              type = lib.types.nonEmptyStr;
+              example = "work";
+              description = "Persistent workspace name; numeric names are names, not dynamic indices.";
+            };
+            openOnOutput = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              example = "DP-1";
+              description = "Preferred output connector or identity; null leaves placement to Ciri.";
+            };
           };
-          openOnOutput = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
-            default = null;
-            example = "DP-1";
-            description = "Preferred output connector or identity; null leaves placement to Ciri.";
-          };
-        };
-      });
+        }
+      );
       default = [ ];
-      example = [ { name = "work"; } { name = "chat"; openOnOutput = "DP-1"; } ];
+      example = [
+        { name = "work"; }
+        {
+          name = "chat";
+          openOnOutput = "DP-1";
+        }
+      ];
       description = ''
         Persistent named workspaces, in declaration order. Empty named workspaces remain
         available to directional movement. Bindings must use quoted names to address these
@@ -672,28 +723,39 @@ in
   config = lib.mkMerge [
     (lib.mkIf cfg.enable {
 
-    # ── The seams read through lib.probeFact, both gated on the option that expresses intent ──
-    #
-    # Neither seam probes unconditionally: see `layoutsProbe`/`monitorsProbe`/`sessionsProbe`
-    # above for why an always-on probe would misreport "nixdisplay.layouts was renamed" about a
-    # host that simply never named a `layout` (or a `session`) in the first place.
-    assertions = [ {
-      assertion = let names = map (w: lib.toLower w.name) cfg.workspaces;
-        in builtins.length names == builtins.length (lib.unique names);
-      message = "programs.ciri.workspaces must use unique names (case-insensitive); remove duplicate slots.";
-    } ] ++ lib.optionals (cfg.layout != null) (
-        [{
-          assertion = layoutsProbe.value ? ${cfg.layout};
-          message = ''
-            programs.ciri.layout names "${cfg.layout}", which nixdisplay.layouts does not
-            declare (or nixdisplay.layouts is not composed on this host at all). Declared:
-            ${if layoutsProbe.value == { }
-              then "  (none)"
-              else lib.concatMapStringsSep "\n" (n: "  - ${n}") (lib.attrNames layoutsProbe.value)}
-          '';
-        }]
-        ++ lib.optionals (layoutsProbe.value ? ${cfg.layout}) (map
-          (o: {
+      # ── The seams read through lib.probeFact, both gated on the option that expresses intent ──
+      #
+      # Neither seam probes unconditionally: see `layoutsProbe`/`monitorsProbe`/`sessionsProbe`
+      # above for why an always-on probe would misreport "nixdisplay.layouts was renamed" about a
+      # host that simply never named a `layout` (or a `session`) in the first place.
+      assertions = [
+        {
+          assertion =
+            let
+              names = map (w: lib.toLower w.name) cfg.workspaces;
+            in
+            builtins.length names == builtins.length (lib.unique names);
+          message = "programs.ciri.workspaces must use unique names (case-insensitive); remove duplicate slots.";
+        }
+      ]
+      ++ lib.optionals (cfg.layout != null) (
+        [
+          {
+            assertion = layoutsProbe.value ? ${cfg.layout};
+            message = ''
+              programs.ciri.layout names "${cfg.layout}", which nixdisplay.layouts does not
+              declare (or nixdisplay.layouts is not composed on this host at all). Declared:
+              ${
+                if layoutsProbe.value == { } then
+                  "  (none)"
+                else
+                  lib.concatMapStringsSep "\n" (n: "  - ${n}") (lib.attrNames layoutsProbe.value)
+              }
+            '';
+          }
+        ]
+        ++ lib.optionals (layoutsProbe.value ? ${cfg.layout}) (
+          map (o: {
             assertion = o.match != "identity" || monitorsProbe.value ? ${o.monitor};
             message = ''
               programs.ciri.layout "${cfg.layout}" addresses monitor "${o.monitor}" by
@@ -702,17 +764,20 @@ in
               no "<make> <model> <serial>" triple to emit -- either compose
               nixdisplay.monitors, or address this output by connector instead.
             '';
-          })
-          layoutsProbe.value.${cfg.layout}.outputs)
+          }) layoutsProbe.value.${cfg.layout}.outputs
+        )
       )
       ++ lib.optional (cfg.session != null) {
         assertion = sessionsProbe.value ? ${cfg.session};
         message = ''
           programs.ciri.session names "${cfg.session}", which nixdesktop.sessions does not
           declare (or nixdesktop.sessions is not composed on this host at all). Declared:
-          ${if sessionsProbe.value == { }
-            then "  (none)"
-            else lib.concatMapStringsSep "\n" (n: "  - ${n}") (lib.attrNames sessionsProbe.value)}
+          ${
+            if sessionsProbe.value == { } then
+              "  (none)"
+            else
+              lib.concatMapStringsSep "\n" (n: "  - ${n}") (lib.attrNames sessionsProbe.value)
+          }
         '';
       }
 
@@ -755,70 +820,79 @@ in
           s = sessionsProbe.value.${cfg.session};
           namedDevices = s.permittedDevices ++ s.deniedDevices;
         in
-        map
-          (d: {
-            assertion = stableDevicePathsProbe.value ? ${d};
-            message = ''
-              programs.ciri.session = "${cfg.session}" names device "${d}" (via
-              nixdesktop.sessions.${cfg.session}.permittedDevices/deniedDevices), which
-              nixgpu.stableDevicePaths.devices does not declare (or nixgpu.stableDevicePaths is
-              not composed on this host at all). Declared:
-              ${if stableDevicePathsProbe.value == { }
-                then "  (none)"
-                else lib.concatMapStringsSep "\n" (n: "  - ${n}") (lib.attrNames stableDevicePathsProbe.value)}
-              Every device a session may render with or must ignore has to resolve to a stable
-              /dev/dri/by-path/* entry at eval time -- there is no other moment Ciri's
-              config.kdl can be given one.
-            '';
-          })
-          namedDevices
-        ++ map
-          (d: {
-            assertion = !(stableDevicePathsProbe.value ? ${d}) || stableDevicePathsProbe.value.${d}.address != null;
-            message = ''
-              programs.ciri.session = "${cfg.session}" names device "${d}", but
-              nixgpu.stableDevicePaths.devices.${d} declares no `address`. `cardPath`/
-              `renderPath` are DERIVED from `address` alone (a PCI domain:bus:device.function or
-              platform device name) -- without it neither can be computed, and this module has
-              no stable path left to put in Ciri's `debug` block for it. Set
-              nixgpu.stableDevicePaths.devices.${d}.address on the GPU-bearing host.
-            '';
-          })
-          namedDevices
+        map (d: {
+          assertion = stableDevicePathsProbe.value ? ${d};
+          message = ''
+            programs.ciri.session = "${cfg.session}" names device "${d}" (via
+            nixdesktop.sessions.${cfg.session}.permittedDevices/deniedDevices), which
+            nixgpu.stableDevicePaths.devices does not declare (or nixgpu.stableDevicePaths is
+            not composed on this host at all). Declared:
+            ${
+              if stableDevicePathsProbe.value == { } then
+                "  (none)"
+              else
+                lib.concatMapStringsSep "\n" (n: "  - ${n}") (lib.attrNames stableDevicePathsProbe.value)
+            }
+            Every device a session may render with or must ignore has to resolve to a stable
+            /dev/dri/by-path/* entry at eval time -- there is no other moment Ciri's
+            config.kdl can be given one.
+          '';
+        }) namedDevices
+        ++ map (d: {
+          assertion =
+            !(stableDevicePathsProbe.value ? ${d}) || stableDevicePathsProbe.value.${d}.address != null;
+          message = ''
+            programs.ciri.session = "${cfg.session}" names device "${d}", but
+            nixgpu.stableDevicePaths.devices.${d} declares no `address`. `cardPath`/
+            `renderPath` are DERIVED from `address` alone (a PCI domain:bus:device.function or
+            platform device name) -- without it neither can be computed, and this module has
+            no stable path left to put in Ciri's `debug` block for it. Set
+            nixgpu.stableDevicePaths.devices.${d}.address on the GPU-bearing host.
+          '';
+        }) namedDevices
       );
 
-    warnings =
-      lib.optionals (cfg.layout != null) (collectProbes [ layoutsProbe monitorsProbe ]).warnings
-      ++ lib.optionals (cfg.session != null) (collectProbes [ sessionsProbe stableDevicePathsProbe ]).warnings
-      ++ lib.optional (deviceDebugLines != [ ]) ''
-        programs.ciri.session = "${toString cfg.session}" renders Ciri's
-        `debug { render-drm-device; ignore-drm-device; }` block, resolved to real
-        /dev/dri/by-path/* paths via nixgpu.stableDevicePaths.devices. Both keys live under
-        the inherited unstable `debug` namespace. A Ciri rebase can rename or remove either.
-        This module ASSERTS programs.ciri.package's version against the range it was verified
-        against (see the `package` option); re-verify that range after every Ciri rebase.
+      warnings =
+        lib.optionals (cfg.layout != null)
+          (collectProbes [
+            layoutsProbe
+            monitorsProbe
+          ]).warnings
+        ++
+          lib.optionals (cfg.session != null)
+            (collectProbes [
+              sessionsProbe
+              stableDevicePathsProbe
+            ]).warnings
+        ++ lib.optional (deviceDebugLines != [ ]) ''
+          programs.ciri.session = "${toString cfg.session}" renders Ciri's
+          `debug { render-drm-device; ignore-drm-device; }` block, resolved to real
+          /dev/dri/by-path/* paths via nixgpu.stableDevicePaths.devices. Both keys live under
+          the inherited unstable `debug` namespace. A Ciri rebase can rename or remove either.
+          This module ASSERTS programs.ciri.package's version against the range it was verified
+          against (see the `package` option); re-verify that range after every Ciri rebase.
+        '';
+
+      xdg.configFile."ciri/config.kdl".text = ''
+        // Managed by home-manager (nixciri's home/ciri.nix). Hand edits will be overwritten by
+        // the next `home-manager switch` -- set options instead.
+
+        ${outputsSection}
+
+        ${lib.concatMapStringsSep "\n" (w: ''
+          workspace ${quoteKdl w.name} {
+              ${lib.optionalString (w.openOnOutput != null) "open-on-output ${quoteKdl w.openOnOutput}"}
+          }
+        '') cfg.workspaces}
+
+        ${lib.concatStringsSep "\n" (neutralStartup ++ cfg.extraStartup)}
+
+        ${cfg.extraWindowRules}
+        ${bindsBlock}
+        ${deviceDebugBlock}
+
+        ${cfg.extraTopLevel}
       '';
-
-    xdg.configFile."ciri/config.kdl".text = ''
-      // Managed by home-manager (nixciri's home/ciri.nix). Hand edits will be overwritten by
-      // the next `home-manager switch` -- set options instead.
-
-      ${outputsSection}
-
-      ${lib.concatMapStringsSep "\n" (w: ''
-        workspace ${quoteKdl w.name} {
-            ${lib.optionalString (w.openOnOutput != null) "open-on-output ${quoteKdl w.openOnOutput}"}
-        }
-      '') cfg.workspaces}
-
-      ${lib.concatStringsSep "\n" (neutralStartup ++ cfg.extraStartup)}
-
-      ${cfg.extraWindowRules}
-      ${bindsBlock}
-      ${deviceDebugBlock}
-
-      ${cfg.extraTopLevel}
-    '';
     })
 
     # The generic readiness mechanism belongs to nixdesktop; this compositor integration owns

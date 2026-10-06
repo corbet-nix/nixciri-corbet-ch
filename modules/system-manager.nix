@@ -6,7 +6,12 @@
 # seating and device fencing; this module contributes one compositor
 # descriptor and no private session values.
 { self, descriptorFor }:
-{ lib, config, pkgs, ... }:
+{
+  lib,
+  config,
+  pkgs,
+  ...
+}:
 let
   cfg = config.nixciri;
   defaultPackage = self.packages.${pkgs.stdenv.hostPlatform.system}.ciri;
@@ -18,8 +23,7 @@ in
     package = lib.mkOption {
       type = lib.types.package;
       default = defaultPackage;
-      defaultText = lib.literalExpression
-        "inputs.nixciri.packages.\${pkgs.stdenv.hostPlatform.system}.ciri";
+      defaultText = lib.literalExpression "inputs.nixciri.packages.\${pkgs.stdenv.hostPlatform.system}.ciri";
       description = ''
         The exact Ciri package registered with nixdesktop and installed by
         store path. It is not rebuilt independently by pacman or the AUR.

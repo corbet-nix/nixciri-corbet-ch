@@ -2,10 +2,10 @@
 { pkgs, src }:
 
 pkgs.runCommand "nixciri-no-retired-names"
-{
-  inherit src;
-  nativeBuildInputs = [ pkgs.ripgrep ];
-}
+  {
+    inherit src;
+    nativeBuildInputs = [ pkgs.ripgrep ];
+  }
   ''
     retired='nixniri|home/niri[.]nix|[.]config/niri|niri/config[.]kdl|homeManagerModules[.]niri|NIRI_SOCKET|niri[.]service'
 

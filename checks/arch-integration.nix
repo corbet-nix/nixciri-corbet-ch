@@ -1,15 +1,25 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 # Evaluate the Arch/system-manager product boundary without requiring
 # system-manager itself. The stubs cover only options written by the module.
-{ pkgs, lib ? pkgs.lib, systemManagerModule }:
+{
+  pkgs,
+  lib ? pkgs.lib,
+  systemManagerModule,
+}:
 let
   fakeCiri = pkgs.writeShellScriptBin "ciri" "exit 0";
 
   stubs = { lib, ... }: {
     options = {
       nixarch.packages = {
-        pacman = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
-        aur = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
+        pacman = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+        };
+        aur = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+        };
       };
       nixdesktop.launcher.compositors = lib.mkOption {
         type = lib.types.attrsOf lib.types.anything;
@@ -21,20 +31,34 @@ let
       };
       environment.etc = lib.mkOption {
         default = { };
-        type = lib.types.attrsOf (lib.types.submodule {
-          options = {
-            text = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
-            replaceExisting = lib.mkOption { type = lib.types.bool; default = false; };
-          };
-        });
+        type = lib.types.attrsOf (
+          lib.types.submodule {
+            options = {
+              text = lib.mkOption {
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+              };
+              replaceExisting = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+              };
+            };
+          }
+        );
       };
     };
   };
 
-  evaluate = extraConfig: (lib.evalModules {
-    specialArgs = { inherit pkgs; };
-    modules = [ stubs systemManagerModule extraConfig ];
-  }).config;
+  evaluate =
+    extraConfig:
+    (lib.evalModules {
+      specialArgs = { inherit pkgs; };
+      modules = [
+        stubs
+        systemManagerModule
+        extraConfig
+      ];
+    }).config;
 
   enabled = evaluate {
     nixciri = {
@@ -48,8 +72,7 @@ let
 
   results = {
     "the selected derivation and Ciri argv form one descriptor" =
-      toString descriptor.package == toString fakeCiri
-      && descriptor.command == "ciri --session";
+      toString descriptor.package == toString fakeCiri && descriptor.command == "ciri --session";
     "the Ciri operator command is on the system path" =
       enabled.environment.systemPackages == [ fakeCiri ];
     "the descriptor carries only Ciri mechanisms" =
@@ -83,9 +106,10 @@ let
 
   failed = lib.attrNames (lib.filterAttrs (_: passed: !passed) results);
 in
-if failed == [ ]
-then pkgs.emptyFile
-else throw ''
-  nixciri: the Arch integration is broken. Failing assertions:
-  ${lib.concatMapStringsSep "\n" (failure: "  - ${failure}") failed}
-''
+if failed == [ ] then
+  pkgs.emptyFile
+else
+  throw ''
+    nixciri: the Arch integration is broken. Failing assertions:
+    ${lib.concatMapStringsSep "\n" (failure: "  - ${failure}") failed}
+  ''
