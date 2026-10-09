@@ -10,7 +10,7 @@
         "allRefs": true,
         "lastModified": 1787980824,
         "narHash": "sha256-l5TxFMDbPGQV2B74PxEbJJWUJPZPD8fDJp2rbsLAqa4=",
-        "rev": "5b227c4bf49cb4e63e05b57f68316d1c5116fe7a",
+        "rev": "98101cfca72f35e29562928fc378c69378fd5a80",
         "type": "git",
         "url": "https://git.corbet.ch/corbet-foss/ciri.git"
       },
@@ -94,7 +94,7 @@
         "allRefs": true,
         "lastModified": 1787183464,
         "narHash": "sha256-OjvEMULp/cJkdqxdutIz13yYhJGTxSrZeSBOUmVjZ9I=",
-        "rev": "56d42b666c392213aa6b2ca86a41d8b15022676b",
+        "rev": "25ccab8bbc35b86dc4d0e8e7fa63c4c1541be700",
         "type": "git",
         "url": "https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git"
       },
