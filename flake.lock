@@ -7,7 +7,6 @@
         ]
       },
       "locked": {
-        "allRefs": true,
         "lastModified": 1787980824,
         "narHash": "sha256-l5TxFMDbPGQV2B74PxEbJJWUJPZPD8fDJp2rbsLAqa4=",
         "rev": "98101cfca72f35e29562928fc378c69378fd5a80",
@@ -15,7 +14,6 @@
         "url": "https://git.corbet.ch/corbet-foss/ciri.git"
       },
       "original": {
-        "allRefs": true,
         "type": "git",
         "url": "https://git.corbet.ch/corbet-foss/ciri.git"
       }
@@ -91,7 +89,6 @@
         "system-manager": "system-manager"
       },
       "locked": {
-        "allRefs": true,
         "lastModified": 1787183464,
         "narHash": "sha256-OjvEMULp/cJkdqxdutIz13yYhJGTxSrZeSBOUmVjZ9I=",
         "rev": "25ccab8bbc35b86dc4d0e8e7fa63c4c1541be700",
@@ -99,7 +96,6 @@
         "url": "https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git"
       },
       "original": {
-        "allRefs": true,
         "type": "git",
         "url": "https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git"
       }

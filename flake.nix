@@ -8,7 +8,7 @@
     # The runtime fork is a separate public product and the only compositor
     # source this integration packages. flake.lock makes that boundary exact.
     ciri = {
-      url = "git+https://git.corbet.ch/corbet-foss/ciri.git?allRefs=1";
+      url = "git+https://git.corbet.ch/corbet-foss/ciri.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -26,7 +26,7 @@
     # `nixdesktop.startup` remains a defensive, zero-flake-dependency read. The probe mechanism
     # is used for the assertable output/layout/session seams.
     nixhost = {
-      url = "git+https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git?allRefs=1";
+      url = "git+https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
