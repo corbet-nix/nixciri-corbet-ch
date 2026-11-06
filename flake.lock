@@ -7,9 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1787980824,
-        "narHash": "sha256-l5TxFMDbPGQV2B74PxEbJJWUJPZPD8fDJp2rbsLAqa4=",
-        "rev": "98101cfca72f35e29562928fc378c69378fd5a80",
+        "lastModified": 1793888622,
+        "narHash": "sha256-DMxuPOXIKGFG20WZfiBTI9EmYyhilsfxO9/k8B5ZETo=",
+        "ref": "refs/heads/main",
+        "rev": "4e013a40d07bc664b28f10cf2294ee8a3619c7ea",
+        "revCount": 2922,
         "type": "git",
         "url": "https://git.corbet.ch/corbet-foss/ciri.git"
       },
