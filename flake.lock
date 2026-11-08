@@ -13,11 +13,11 @@
         "rev": "4e013a40d07bc664b28f10cf2294ee8a3619c7ea",
         "revCount": 2922,
         "type": "git",
-        "url": "https://git.corbet.ch/corbet-foss/ciri.git"
+        "url": "https://git.corbet.ch/corbet-libre/ciri.git"
       },
       "original": {
         "type": "git",
-        "url": "https://git.corbet.ch/corbet-foss/ciri.git"
+        "url": "https://git.corbet.ch/corbet-libre/ciri.git"
       }
     },
     "flake-compat": {

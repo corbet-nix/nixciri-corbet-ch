@@ -8,7 +8,7 @@
     # The runtime fork is a separate public product and the only compositor
     # source this integration packages. flake.lock makes that boundary exact.
     ciri = {
-      url = "git+https://git.corbet.ch/corbet-foss/ciri.git";
+      url = "git+https://git.corbet.ch/corbet-libre/ciri.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

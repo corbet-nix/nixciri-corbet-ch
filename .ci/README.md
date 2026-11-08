@@ -5,5 +5,5 @@ The default selection is `native`. Native Linux success does not certify a forei
 Additional coverage limits:
 
 - The canonical repository is `corbet-nix/nixciri-corbet-ch`.
-- The flake consumes `corbet-foss/ciri`. Its nested and TTY VM gates exercise the exact packaged runtime; the nested gate also checks movement through persistent empty workspaces with real clients.
+- The flake consumes `corbet-libre/ciri`. Its nested and TTY VM gates exercise the exact packaged runtime; the nested gate also checks movement through persistent empty workspaces with real clients.
 - Hosted CI evaluates all declared architectures and runs native checks, including both KVM fixtures. Foreign architectures are evaluated, not runtime-tested.
