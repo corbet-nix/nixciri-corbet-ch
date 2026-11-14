@@ -6,4 +6,4 @@ Additional coverage limits:
 
 - The canonical repository is `corbet-nix/nixciri-corbet-ch`.
 - The flake consumes `corbet-libre/ciri`. Its nested and TTY VM gates exercise the exact packaged runtime; the nested gate also checks movement through persistent empty workspaces with real clients.
-- Hosted CI evaluates all declared architectures and runs native checks, including both KVM fixtures. Foreign architectures are evaluated, not runtime-tested.
+- The `verify` job runs on Forgejo own compute (label `linux`, by manual dispatch); foreign architectures are evaluated, not runtime-tested. Nothing runs on the GitHub or GitLab copies.
