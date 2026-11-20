@@ -99,7 +99,7 @@ pkgs.testers.nixosTest {
         machine.succeed("LIBGL_ALWAYS_SOFTWARE=1 eglinfo -B -p surfaceless 2>&1 | tee /run/egl-info")
         machine.succeed("grep -Ei 'llvmpipe|softpipe|software' /run/egl-info")
         machine.succeed(
-            "find /run/user/1000 -maxdepth 1 -type s -name 'ciri.*.sock' "
+            "find /run/user/1000 -maxdepth 1 -type s -name 'niri.*.sock' "
             "-print | sort > /run/ciri-tty-before"
         )
 
@@ -129,7 +129,7 @@ pkgs.testers.nixosTest {
         )
         machine.wait_until_succeeds(
             "test $(find /run/user/1000 -maxdepth 1 -type s "
-            "-name 'ciri.*.sock' | wc -l) -eq 1 "
+            "-name 'niri.*.sock' | wc -l) -eq 1 "
             "|| systemctl is-failed --quiet ciri-tty-vm.service",
             timeout=240,
         )
@@ -139,7 +139,7 @@ pkgs.testers.nixosTest {
             "grep -F 'Error::NoDevice'"
         )
         machine.succeed(
-            "find /run/user/1000 -maxdepth 1 -type s -name 'ciri.*.sock' "
+            "find /run/user/1000 -maxdepth 1 -type s -name 'niri.*.sock' "
             "-print | sort | comm -13 /run/ciri-tty-before - "
             "> /run/ciri-tty-owned-sockets"
         )

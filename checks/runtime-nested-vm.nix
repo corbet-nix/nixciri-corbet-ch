@@ -121,7 +121,7 @@ pkgs.testers.nixosTest {
         )
         machine.wait_until_succeeds("test -S /run/ciri-nested-vm/wayland-parent")
         machine.succeed(
-            "find /run/ciri-nested-vm -maxdepth 1 -type s -name 'ciri.*.sock' "
+            "find /run/ciri-nested-vm -maxdepth 1 -type s -name 'niri.*.sock' "
             "-print | sort > /run/ciri-nested-before"
         )
         machine.succeed(
@@ -139,10 +139,10 @@ pkgs.testers.nixosTest {
         )
         machine.wait_until_succeeds(
             "test $(find /run/ciri-nested-vm -maxdepth 1 -type s "
-            "-name 'ciri.*.sock' | wc -l) -eq 1"
+            "-name 'niri.*.sock' | wc -l) -eq 1"
         )
         machine.succeed(
-            "find /run/ciri-nested-vm -maxdepth 1 -type s -name 'ciri.*.sock' "
+            "find /run/ciri-nested-vm -maxdepth 1 -type s -name 'niri.*.sock' "
             "-print | sort | comm -13 /run/ciri-nested-before - "
             "> /run/ciri-nested-owned-sockets"
         )
