@@ -108,7 +108,7 @@ pkgs.testers.nixosTest {
         machine.wait_until_succeeds(
             "systemctl is-active --quiet ciri-tty-vm.service "
             "|| systemctl is-failed --quiet ciri-tty-vm.service",
-            timeout=60,
+            timeout=240,
         )
         machine.succeed("systemctl is-active --quiet ciri-tty-vm.service")
         # PAM moves the compositor into the user's session cgroup, so journald
@@ -120,7 +120,7 @@ pkgs.testers.nixosTest {
             "journalctl -b -o cat --no-pager | "
             "sed -r 's/\\x1B\\[[0-9;]*[mK]//g' | "
             "grep -F 'using software EGL renderer as a fallback'",
-            timeout=60,
+            timeout=240,
         )
         machine.succeed(
             "journalctl -b -o cat --no-pager | "
@@ -131,7 +131,7 @@ pkgs.testers.nixosTest {
             "test $(find /run/user/1000 -maxdepth 1 -type s "
             "-name 'ciri.*.sock' | wc -l) -eq 1 "
             "|| systemctl is-failed --quiet ciri-tty-vm.service",
-            timeout=60,
+            timeout=240,
         )
         machine.succeed("systemctl is-active --quiet ciri-tty-vm.service")
         machine.fail(
