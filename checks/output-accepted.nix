@@ -125,7 +125,7 @@ let
     };
     config.nixdisplay.layouts.docked.outputs = [
       {
-        monitor = "u4323qe";
+        monitor = "ex-mon-1";
         match = "identity";
         mode = "3840x2160@60";
         scale = 1.5;
@@ -160,9 +160,9 @@ let
       );
       default = { };
     };
-    config.nixdisplay.monitors.u4323qe = {
-      identifier = "Dell Inc. DELL U4323QE 9BQR2P3";
-      aliases = [ { identifier = "Dell Inc. DELL U4323QE 9BQR2P3 ALT"; } ];
+    config.nixdisplay.monitors.ex-mon-1 = {
+      identifier = "Example Corp EX-MON-1 SN0000001";
+      aliases = [ { identifier = "Example Corp EX-MON-1 SN0000001 ALT"; } ];
     };
   };
 

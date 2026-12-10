@@ -525,7 +525,7 @@ in
       example = lib.literalExpression ''
         {
           "eDP-1" = { enable = false; };
-          "Dell Inc. DELL U4323QE 9BQR2P3" = {
+          "Example Corp EX-MON-1 SN0000001" = {
             mode = "3840x2160@60";
             scale = 1.5;
             position = { x = 0; y = 0; };

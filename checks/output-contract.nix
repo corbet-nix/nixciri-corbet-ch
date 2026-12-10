@@ -126,7 +126,7 @@ let
     # both matcher shapes and the `off` flag in a single fixture.
     config.nixdisplay.layouts.docked.outputs = [
       {
-        monitor = "u4323qe";
+        monitor = "ex-mon-1";
         match = "identity";
         mode = "3840x2160@60";
         scale = 1.5;
@@ -163,9 +163,9 @@ let
     };
     # A monitor with one alias -- the KVM-fed panel case nixdisplay documents, where the
     # same physical panel presents a different EDID identity through a second input.
-    config.nixdisplay.monitors.u4323qe = {
-      identifier = "Dell Inc. DELL U4323QE 9BQR2P3";
-      aliases = [ { identifier = "Dell Inc. DELL U4323QE 9BQR2P3 ALT"; } ];
+    config.nixdisplay.monitors.ex-mon-1 = {
+      identifier = "Example Corp EX-MON-1 SN0000001";
+      aliases = [ { identifier = "Example Corp EX-MON-1 SN0000001 ALT"; } ];
     };
   };
 
@@ -315,7 +315,7 @@ let
     base
     {
       programs.ciri.outputs = {
-        "Dell Inc. DELL U4323QE 9BQR2P3" = {
+        "Example Corp EX-MON-1 SN0000001" = {
           mode = "3840x2160@60";
           modeline = "148.50 1920 2008 2052 2200 1080 1084 1089 1125 +hsync +vsync";
           scale = 1.5;
@@ -504,7 +504,7 @@ let
     "empty workspace policy does not create implicit slots" = !(has quietRendered "workspace \"");
     # ── a structured output renders valid-looking KDL (block shape, fields reach the file) ─────
     "an identity key containing spaces is quoted as ONE KDL string" =
-      has manualRendered ''output "Dell Inc. DELL U4323QE 9BQR2P3" {'';
+      has manualRendered ''output "Example Corp EX-MON-1 SN0000001" {'';
     "a manual entry's mode/scale/position all reach the block" =
       has manualRendered ''mode "3840x2160@60"''
       && has manualRendered "scale 1.5"
@@ -524,9 +524,9 @@ let
 
     # ── layout translation: one block per alias identity variant ──────────────────────────────
     "the monitor's own identity gets a block" =
-      has layoutRendered ''output "Dell Inc. DELL U4323QE 9BQR2P3" {'';
+      has layoutRendered ''output "Example Corp EX-MON-1 SN0000001" {'';
     "every alias identity ALSO gets its own block, not just the primary" =
-      has layoutRendered ''output "Dell Inc. DELL U4323QE 9BQR2P3 ALT" {'';
+      has layoutRendered ''output "Example Corp EX-MON-1 SN0000001 ALT" {'';
     "both identity variants carry the SAME resolved mode" =
       lib.length (lib.filter (l: has l ''mode "3840x2160@60"'') (lines layoutRendered)) >= 2;
     "a layout's transform passes through unchanged too (Ciri is counter-clockwise already)" =
