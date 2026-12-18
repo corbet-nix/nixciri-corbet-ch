@@ -65,17 +65,36 @@
             eglVendor = "${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json";
             libglDrivers = "${pkgs.mesa}/lib/dri";
           };
-          ciriPackage = ciri.packages.${system}.ciri.overrideAttrs (old: {
-            nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.makeWrapper ];
-            postFixup = (old.postFixup or "") + ''
+          # The wrapper is a SEPARATE derivation over the UNMODIFIED Ciri package: the compositor
+          # is built once (and substituted from whatever already built that revision) and this
+          # derivation only links it and wraps one executable. `overrideAttrs` here used to change
+          # the Ciri derivation itself and so compiled the whole tree a second time.
+          ciriUpstream = ciri.packages.${system}.ciri;
+          ciriPackage = pkgs.symlinkJoin {
+            inherit (ciriUpstream) name pname version;
+            paths = [ ciriUpstream ];
+            nativeBuildInputs = [ pkgs.makeWrapper ];
+            postBuild = ''
               wrapProgram "$out/bin/ciri" \
                 --set-default __EGL_VENDOR_LIBRARY_FILENAMES "${mesaEnvironment.eglVendor}" \
                 --set-default LIBGL_DRIVERS_PATH "${mesaEnvironment.libglDrivers}"
+
+              # Upstream bakes its own `$out/bin/ciri` into the user unit, which would start the
+              # unwrapped compositor from the session. Point the unit at this wrapper instead.
+              unit="$out/lib/systemd/user/ciri.service"
+              if [ -e "$unit" ]; then
+                original="$(readlink -f "$unit")"
+                rm "$unit"
+                sed "s|${ciriUpstream}/bin/ciri|$out/bin/ciri|g" "$original" > "$unit"
+                grep -q "^ExecStart=$out/bin/ciri" "$unit"
+                ! grep -q "${ciriUpstream}" "$unit"
+              fi
             '';
-            passthru = (old.passthru or { }) // {
+            passthru = (ciriUpstream.passthru or { }) // {
               nixciriMesaEnvironment = mesaEnvironment;
             };
-          });
+            inherit (ciriUpstream) meta;
+          };
         in
         {
           ciri = ciriPackage;
