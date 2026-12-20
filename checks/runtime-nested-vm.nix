@@ -153,7 +153,7 @@ pkgs.testers.nixosTest {
     with subtest("IPC reaches only the proven nested compositor"):
         machine.succeed(
             "socket=$(cat /run/ciri-nested-owned-sockets); "
-            "CIRI_SOCKET=$socket ${ciriPackage}/bin/ciri msg --json outputs "
+            "NIRI_SOCKET=$socket ${ciriPackage}/bin/ciri msg --json outputs "
             "| tee /run/ciri-nested-outputs.json "
             "| jq -e 'length == 1 and .winit.name == \"winit\"'"
         )

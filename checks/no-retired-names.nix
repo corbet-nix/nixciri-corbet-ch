@@ -7,7 +7,9 @@ pkgs.runCommand "nixciri-no-retired-names"
     nativeBuildInputs = [ pkgs.ripgrep ];
   }
   ''
-    retired='nixniri|home/niri[.]nix|[.]config/niri|niri/config[.]kdl|homeManagerModules[.]niri|NIRI_SOCKET|niri[.]service'
+    # Upstream's IPC names are not retired: the packaged binary still reads
+    # NIRI_SOCKET and creates niri.*.sock, so those stay out of this list.
+    retired='nixniri|home/niri[.]nix|[.]config/niri|niri/config[.]kdl|homeManagerModules[.]niri|niri[.]service'
 
     if rg -n --hidden \
       --glob '!**/checks/no-retired-names.nix' \

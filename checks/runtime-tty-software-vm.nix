@@ -149,7 +149,7 @@ pkgs.testers.nixosTest {
     with subtest("IPC reaches only the proven TTY compositor"):
         machine.succeed(
             "socket=$(cat /run/ciri-tty-owned-sockets); "
-            "sudo -u ciri-test env XDG_RUNTIME_DIR=/run/user/1000 CIRI_SOCKET=$socket "
+            "sudo -u ciri-test env XDG_RUNTIME_DIR=/run/user/1000 NIRI_SOCKET=$socket "
             "${ciriPackage}/bin/ciri msg --json outputs "
             "| tee /run/ciri-tty-outputs.json | jq -e 'length >= 1'"
         )

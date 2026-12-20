@@ -117,7 +117,7 @@ let
       withContractConfig.nixdesktop.session.readinessBridge == {
         enable = true;
         serviceName = "ciri";
-        socketEnvironment = "CIRI_SOCKET";
+        socketEnvironment = "NIRI_SOCKET";
       };
 
     # POLICY ABSENCE — the integration must not invent desktop furniture or private binds.

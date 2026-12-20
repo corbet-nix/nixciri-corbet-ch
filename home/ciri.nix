@@ -902,7 +902,7 @@ in
       nixdesktop.session.readinessBridge = lib.mkIf cfg.enable {
         enable = lib.mkDefault true;
         serviceName = lib.mkDefault "ciri";
-        socketEnvironment = lib.mkDefault "CIRI_SOCKET";
+        socketEnvironment = lib.mkDefault "NIRI_SOCKET";
       };
     })
   ];

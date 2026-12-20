@@ -67,7 +67,7 @@ The IPC client is not wrapped and no renderer is forced.
 
 The module writes one file and installs no package. When the `nixdesktop` session module is
 present, it also sets `nixdesktop.session.readinessBridge` to `enable = true`,
-`serviceName = "ciri"`, and `socketEnvironment = "CIRI_SOCKET"` with `mkDefault` priorities.
+`serviceName = "ciri"`, and `socketEnvironment = "NIRI_SOCKET"` with `mkDefault` priorities.
 
 ### `programs.ciri.workspaces.*`
 
