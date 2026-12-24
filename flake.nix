@@ -51,12 +51,6 @@
       ciriModule = import ./home/ciri.nix { inherit (nixhost.lib) probeFact collectProbes; };
       descriptorFor = import ./lib/compositor-descriptor.nix;
 
-      # Tests that start a machine: on demand only, so neither `nix flake check` nor a CI job builds them.
-      machineTests = [
-        "runtime-nested-vm"
-        "runtime-tty-software-vm"
-      ];
-
       # ── CHECKS ────────────────────────────────────────────────────────────────────────────
       # `nix flake check` does NOT evaluate `homeManagerModules` — it lists them as unchecked and
       # moves on. Since that class is the only thing this repo ships, a green `flake check` here
@@ -209,12 +203,19 @@
         default = ciriModule;
       };
 
-      checks = nixpkgs.lib.mapAttrs (_: c: removeAttrs c machineTests) allChecks;
+      # The tests that start a machine. No CI job starts them; a CI run names them as NOT run (.ci/not-run.sh).
+      # By hand, on a machine with /dev/kvm: nix build -L .#NAME
+      lib.checkSets.on-demand = [
+        "runtime-nested-vm"
+        "runtime-tty-software-vm"
+      ];
 
-      # The tests that start a machine, whole. By hand: nix build .#lib.checkSets.on-demand.x86_64-linux.<name>
-      lib.checkSets.on-demand = nixpkgs.lib.mapAttrs (
-        _: c: nixpkgs.lib.getAttrs (builtins.filter (n: c ? ${n}) machineTests) c
-      ) allChecks;
+      # What `nix flake check` builds, here and in CI: every test except those on demand.
+      checks = forAllSystems (system: removeAttrs self.legacyPackages.${system} self.lib.checkSets.on-demand);
+
+      # Every test by its name. Not under `checks`, because `nix flake check` builds all there is; of this output it
+      # builds nothing.
+      legacyPackages = allChecks;
 
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-rfc-style);
     };

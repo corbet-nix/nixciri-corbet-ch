@@ -255,8 +255,8 @@ Every check is a `checks.<system>` flake output.
 run real binaries; the VM tests exist for that system only.
 
 `runtime-nested-vm` and `runtime-tty-software-vm` start virtual machines and are not in `checks`: they are in
-`lib.checkSets.on-demand.<system>`, which neither `nix flake check` nor a CI job builds. By hand:
-`nix build .#lib.checkSets.on-demand.x86_64-linux.runtime-nested-vm`.
+`legacyPackages.<system>`, named in `lib.checkSets.on-demand`, which neither `nix flake check` nor a CI job builds. By hand:
+`nix build -L .#runtime-nested-vm`.
 
 The shell scripts under `.ci/` drive the same checks on the build service: `.ci/ccid.toml`
 declares the `verify` job (`native` and `list` selections, on push to `main`, pull requests,
