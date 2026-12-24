@@ -252,14 +252,18 @@ Every check is a `checks.<system>` flake output.
 | `runtime-tty-software-vm` | `x86_64-linux` | boots a NixOS VM using seatd and a virtual DRM device, starts the packaged binary on a TTY with `LIBGL_ALWAYS_SOFTWARE=1`, and requires the software-EGL fallback message, the disabled dma-buf/DRM-leasing message, no `NoDevice` error, and one newly created IPC socket |
 
 `output-accepted` and the two VM tests are narrowed to `x86_64-linux` because they build and
-run real binaries; they are absent from `checks.aarch64-linux`.
+run real binaries; the VM tests exist for that system only.
+
+`runtime-nested-vm` and `runtime-tty-software-vm` start virtual machines and are not in `checks`: they are in
+`lib.checkSets.on-demand.<system>`, which neither `nix flake check` nor a CI job builds. By hand:
+`nix build .#lib.checkSets.on-demand.x86_64-linux.runtime-nested-vm`.
 
 The shell scripts under `.ci/` drive the same checks on the build service: `.ci/ccid.toml`
 declares the `verify` job (`native` and `list` selections, on push to `main`, pull requests,
 and manual dispatch) and the `heavy` job (`all-systems`, manual dispatch only), both on a
 `linux` runner through `.ci/run-cached.sh`. The generated adapters are
 `.forgejo/workflows/ci.yml` and `.forgejo/workflows/heavy.yml`. Locally, the checks are
-ordinary flake checks and can be evaluated or built with `nix flake check`.
+ordinary flake checks and can be evaluated or built with `nix flake check`; the two VM tests are started by hand (see above).
 
 ## Licence
 

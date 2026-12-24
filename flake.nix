@@ -50,6 +50,92 @@
       # consuming it changes.
       ciriModule = import ./home/ciri.nix { inherit (nixhost.lib) probeFact collectProbes; };
       descriptorFor = import ./lib/compositor-descriptor.nix;
+
+      # Tests that start a machine: on demand only, so neither `nix flake check` nor a CI job builds them.
+      machineTests = [
+        "runtime-nested-vm"
+        "runtime-tty-software-vm"
+      ];
+
+      # ── CHECKS ────────────────────────────────────────────────────────────────────────────
+      # `nix flake check` does NOT evaluate `homeManagerModules` — it lists them as unchecked and
+      # moves on. Since that class is the only thing this repo ships, a green `flake check` here
+      # used to prove nothing whatsoever about the module. These checks close that gap by
+      # evaluating home/ciri.nix for real against a minimal home-manager stub, and (output-accepted)
+      # by running its rendered KDL past the upstream grammar validator.
+      allChecks = forAllSystems (
+        system:
+        {
+          startup-contract = import ./checks/startup-contract.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            inherit ciriModule;
+          };
+
+          # Scoped to the structured-output/layout/session seam this session's work added: a
+          # generated block renders syntactically sane KDL, transform passes through untouched,
+          # identity matchers with spaces are quoted, the denylist covers every denied device, and
+          # every alias variant of an identity-matched monitor gets its own block. See the file's
+          # own header for why each of these has a SILENT failure mode that makes it worth a check.
+          output-contract = import ./checks/output-contract.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            inherit ciriModule;
+          };
+
+          no-retired-names = import ./checks/no-retired-names.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            src = self;
+          };
+
+          arch-integration = import ./checks/arch-integration.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            systemManagerModule = self.systemManagerModules.ciri;
+          };
+          nixos-integration = import ./checks/nixos-integration.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            nixosModule = self.nixosModules.ciri;
+          };
+        }
+        # `output-accepted` is NOT part of the uniform `forAllSystems` set above, deliberately —
+        # narrowed to x86_64-linux only, the one system this CI actually runs on and can build a
+        # real binary for.
+        #
+        # This check runs the upstream parser inherited by Ciri against this module's rendered
+        # output (see its own header) — it is the one check in this repo that a
+        # `pkgs.emptyFile` fixed-output marker CANNOT paper over, because there is a genuine
+        # foreign-arch BUILD to do here (the fixture `config.kdl` written via `pkgs.writeText`,
+        # and the validator itself) and a genuine foreign-arch binary to run inside
+        # `pkgs.runCommand`), neither of which this repo has an aarch64 builder or emulation for.
+        # Measured: `nix flake check --all-systems` failed exactly here —
+        # `checks.aarch64-linux.output-accepted` — with "Cannot build
+        # '.../niri-fixture-config.kdl.drv': Reason: platform mismatch, Required system:
+        # aarch64-linux, Current system: x86_64-linux" — a `pkgs.emptyFile` swap would have made
+        # that failure disappear by silently skipping the one check whose entire point is asking a
+        # real binary a real question, on the one arch nothing here can ask it on. Narrowing to
+        # x86_64-linux says exactly that out loud instead: this check has no aarch64 coverage,
+        # rather than pretending it passed. `startup-contract`/`output-contract` above stay on
+        # every declared system unchanged — both decide everything at Nix EVALUATION time (no
+        # binary of any arch ever runs), which is exactly the shape `pkgs.emptyFile` fixes for,
+        # and is why they keep using it (see each file's own closing comment).
+        // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
+          output-accepted = import ./checks/output-accepted.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            upstreamValidator = self.packages.${system}.ciri;
+            inherit ciriModule;
+          };
+
+          runtime-nested-vm = import ./checks/runtime-nested-vm.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            inherit ciriModule;
+            nixosModule = self.nixosModules.ciri;
+            ciriPackage = self.packages.${system}.ciri;
+          };
+
+          runtime-tty-software-vm = import ./checks/runtime-tty-software-vm.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            ciriPackage = self.packages.${system}.ciri;
+          };
+        }
+      );
     in
     {
       # ── PACKAGING ───────────────────────────────────────────────────────────────────────────
@@ -123,85 +209,12 @@
         default = ciriModule;
       };
 
-      # ── CHECKS ────────────────────────────────────────────────────────────────────────────
-      # `nix flake check` does NOT evaluate `homeManagerModules` — it lists them as unchecked and
-      # moves on. Since that class is the only thing this repo ships, a green `flake check` here
-      # used to prove nothing whatsoever about the module. These checks close that gap by
-      # evaluating home/ciri.nix for real against a minimal home-manager stub, and (output-accepted)
-      # by running its rendered KDL past the upstream grammar validator.
-      checks = forAllSystems (
-        system:
-        {
-          startup-contract = import ./checks/startup-contract.nix {
-            pkgs = nixpkgs.legacyPackages.${system};
-            inherit ciriModule;
-          };
+      checks = nixpkgs.lib.mapAttrs (_: c: removeAttrs c machineTests) allChecks;
 
-          # Scoped to the structured-output/layout/session seam this session's work added: a
-          # generated block renders syntactically sane KDL, transform passes through untouched,
-          # identity matchers with spaces are quoted, the denylist covers every denied device, and
-          # every alias variant of an identity-matched monitor gets its own block. See the file's
-          # own header for why each of these has a SILENT failure mode that makes it worth a check.
-          output-contract = import ./checks/output-contract.nix {
-            pkgs = nixpkgs.legacyPackages.${system};
-            inherit ciriModule;
-          };
-
-          no-retired-names = import ./checks/no-retired-names.nix {
-            pkgs = nixpkgs.legacyPackages.${system};
-            src = self;
-          };
-
-          arch-integration = import ./checks/arch-integration.nix {
-            pkgs = nixpkgs.legacyPackages.${system};
-            systemManagerModule = self.systemManagerModules.ciri;
-          };
-          nixos-integration = import ./checks/nixos-integration.nix {
-            pkgs = nixpkgs.legacyPackages.${system};
-            nixosModule = self.nixosModules.ciri;
-          };
-        }
-        # `output-accepted` is NOT part of the uniform `forAllSystems` set above, deliberately —
-        # narrowed to x86_64-linux only, the one system this CI actually runs on and can build a
-        # real binary for.
-        #
-        # This check runs the upstream parser inherited by Ciri against this module's rendered
-        # output (see its own header) — it is the one check in this repo that a
-        # `pkgs.emptyFile` fixed-output marker CANNOT paper over, because there is a genuine
-        # foreign-arch BUILD to do here (the fixture `config.kdl` written via `pkgs.writeText`,
-        # and the validator itself) and a genuine foreign-arch binary to run inside
-        # `pkgs.runCommand`), neither of which this repo has an aarch64 builder or emulation for.
-        # Measured: `nix flake check --all-systems` failed exactly here —
-        # `checks.aarch64-linux.output-accepted` — with "Cannot build
-        # '.../niri-fixture-config.kdl.drv': Reason: platform mismatch, Required system:
-        # aarch64-linux, Current system: x86_64-linux" — a `pkgs.emptyFile` swap would have made
-        # that failure disappear by silently skipping the one check whose entire point is asking a
-        # real binary a real question, on the one arch nothing here can ask it on. Narrowing to
-        # x86_64-linux says exactly that out loud instead: this check has no aarch64 coverage,
-        # rather than pretending it passed. `startup-contract`/`output-contract` above stay on
-        # every declared system unchanged — both decide everything at Nix EVALUATION time (no
-        # binary of any arch ever runs), which is exactly the shape `pkgs.emptyFile` fixes for,
-        # and is why they keep using it (see each file's own closing comment).
-        // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
-          output-accepted = import ./checks/output-accepted.nix {
-            pkgs = nixpkgs.legacyPackages.${system};
-            upstreamValidator = self.packages.${system}.ciri;
-            inherit ciriModule;
-          };
-
-          runtime-nested-vm = import ./checks/runtime-nested-vm.nix {
-            pkgs = nixpkgs.legacyPackages.${system};
-            inherit ciriModule;
-            nixosModule = self.nixosModules.ciri;
-            ciriPackage = self.packages.${system}.ciri;
-          };
-
-          runtime-tty-software-vm = import ./checks/runtime-tty-software-vm.nix {
-            pkgs = nixpkgs.legacyPackages.${system};
-            ciriPackage = self.packages.${system}.ciri;
-          };
-        }
-      );
+      # The tests that start a machine, whole. By hand: nix build .#lib.checkSets.on-demand.x86_64-linux.<name>
+      lib.checkSets.on-demand = nixpkgs.lib.mapAttrs (
+        _: c: nixpkgs.lib.getAttrs (builtins.filter (n: c ? ${n}) machineTests) c
+      ) allChecks;
 
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-rfc-style);
     };
